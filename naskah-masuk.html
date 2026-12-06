@@ -15,7 +15,14 @@
         extend: {
           fontFamily: { poppins: ['Poppins', 'sans-serif'] },
           colors: {
-            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+            navy: {
+              950: '#061224',
+              900: '#0B1F3A',
+              800: '#132E52',
+              700: '#1C4170',
+              100: '#E6EEF8',
+              50: '#F4F7FB'
+            }
           }
         }
       }
@@ -29,6 +36,21 @@
   <script>
     const user = SIPAKAR_LAYOUT.init('naskah_masuk', 'Naskah Masuk');
     const main = document.getElementById('sipakarMainContent');
+
+    function getTodayJakarta() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(now);
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      return `${map.year}-${map.month}-${map.day}`;
+    }
+
+    const todayStr = getTodayJakarta();
 
     main.innerHTML = `
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -74,7 +96,7 @@
             <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
               <tr>
                 <th class="py-3 px-4 font-semibold">Agenda &amp; Tgl Terima</th>
-                <th class="py-3 px-4 font-semibold">No. Surat &amp; Asal</th>
+                <th class="py-3 px-4 font-semibold">No. Surat, Tgl Surat &amp; Asal</th>
                 <th class="py-3 px-4 font-semibold">Perihal &amp; Sifat</th>
                 <th class="py-3 px-4 font-semibold">Berkas &amp; WA Kadis</th>
               </tr>
@@ -85,26 +107,30 @@
       </div>
 
       <div id="modalMasuk" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 class="text-base font-semibold text-navy-900">Input Naskah Masuk</h3>
             <button id="btnTutupMasuk" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
           </div>
           <form id="formMasuk" class="mt-4 space-y-3 text-xs">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block font-medium mb-1">Tanggal Terima</label>
-                <input type="date" name="tgl_terima" value="${new Date().toISOString().slice(0, 10)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                <input type="date" name="tgl_terima" value="${todayStr}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
               </div>
               <div>
-                <label class="block font-medium mb-1">Sifat Surat</label>
-                <select name="sifat" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                  <option>Biasa</option>
-                  <option>Penting</option>
-                  <option>Segera</option>
-                  <option>Rahasia</option>
-                </select>
+                <label class="block font-medium mb-1">Tanggal Surat</label>
+                <input type="date" name="tgl_surat" value="${todayStr}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
               </div>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Sifat Surat</label>
+              <select name="sifat" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option>Biasa</option>
+                <option>Penting</option>
+                <option>Segera</option>
+                <option>Rahasia</option>
+              </select>
             </div>
             <div>
               <label class="block font-medium mb-1">Nomor Surat</label>
@@ -136,30 +162,45 @@
       items: []
     };
 
+    function formatDateCell(val) {
+      if (!val) return '-';
+      const s = String(val).trim();
+      return s.length >= 10 ? s.slice(0, 10) : s;
+    }
+
     function renderMasuk() {
       document.getElementById('totalMasuk').textContent = masukState.items.length;
       document.getElementById('pendingDisposisi').textContent = masukState.items.filter(
         (x) => (x.status_disposisi || 'Menunggu Disposisi') === 'Menunggu Disposisi'
       ).length;
-      const waClean = SIPAKAR_API.normalizeWa(masukState.kadisWa);
+      const waClean = typeof SIPAKAR_API !== 'undefined' ? SIPAKAR_API.normalizeWa(masukState.kadisWa) : masukState.kadisWa;
       document.getElementById('kadisWaDisplay').textContent = waClean ? `+${waClean}` : 'Belum diatur';
 
       const q = masukState.search.trim().toLowerCase();
       const rows = masukState.items.filter((s) =>
-        !q || [s.no_agenda, s.no_surat, s.asal_surat, s.perihal].some((v) => String(v || '').toLowerCase().includes(q))
+        !q || [
+          s.no_agenda,
+          s.no_surat,
+          formatDateCell(s.tgl_surat),
+          s.asal_surat,
+          s.perihal
+        ].some((v) => String(v || '').toLowerCase().includes(q))
       );
 
       const tbody = document.getElementById('bodyMasuk');
       tbody.innerHTML = rows.length ? rows.map((s) => {
-        const waUrl = SIPAKAR_API.buildKadisWaUrl(masukState.kadisWa, s);
+        const waUrl = typeof SIPAKAR_API !== 'undefined' && typeof SIPAKAR_API.buildKadisWaUrl === 'function'
+          ? SIPAKAR_API.buildKadisWaUrl(masukState.kadisWa, s)
+          : `https://wa.me/${waClean}`;
         return `<tr class="hover:bg-slate-50 align-top">
           <td class="py-3 px-4">
             <div class="font-semibold text-navy-900">${s.no_agenda || '-'}</div>
-            <div class="text-[11px] text-slate-500">${s.tgl_terima || '-'}</div>
+            <div class="text-[11px] text-slate-500">Terima: ${formatDateCell(s.tgl_terima)}</div>
           </td>
           <td class="py-3 px-4">
             <div class="font-medium text-slate-800">${s.no_surat || '-'}</div>
-            <div class="text-[11px] text-slate-500">${s.asal_surat || '-'}</div>
+            <div class="text-[10px] text-slate-400">Tgl Surat: ${formatDateCell(s.tgl_surat)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${s.asal_surat || '-'}</div>
           </td>
           <td class="py-3 px-4">
             <div class="text-slate-800">${s.perihal || '-'}</div>
@@ -188,7 +229,7 @@
           const target = masukState.items.find((x) => x.id_surat === a.dataset.id);
           if (target) {
             target.status_wa = 'Terkirim';
-            if (SIPAKAR_API.isConnected()) {
+            if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
               await SIPAKAR_API.post({ action: 'markWaSent', id_surat: target.id_surat });
             }
             setTimeout(renderMasuk, 250);
@@ -220,13 +261,14 @@
       const data = Object.fromEntries(new FormData(formMasuk).entries());
       const fileInput = formMasuk.querySelector('input[type="file"]');
       const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-      const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+      const fileBase64 = file && typeof SIPAKAR_API !== 'undefined' ? await SIPAKAR_API.fileToBase64(file) : '';
 
       let saved = {
         id_surat: 'SM-' + Date.now(),
         no_agenda: `${String(masukState.items.length + 1).padStart(3, '0')}/SM/XII/2026`,
         tgl_terima: data.tgl_terima,
         no_surat: data.no_surat,
+        tgl_surat: data.tgl_surat,
         asal_surat: data.asal_surat,
         perihal: data.perihal,
         sifat: data.sifat,
@@ -235,7 +277,7 @@
         status_wa: 'Belum Dikirim'
       };
 
-      if (SIPAKAR_API.isConnected()) {
+      if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
         const res = await SIPAKAR_API.post({
           action: 'addNaskahMasuk',
           ...data,
@@ -248,8 +290,10 @@
       }
 
       masukState.items.unshift(saved);
-      document.getElementById('waAlertInfo').textContent = `${saved.no_agenda} • ${saved.no_surat} • ${saved.perihal}`;
-      document.getElementById('waAlertLink').href = SIPAKAR_API.buildKadisWaUrl(masukState.kadisWa, saved);
+      document.getElementById('waAlertInfo').textContent = `${saved.no_agenda} • ${saved.no_surat} • Tgl Surat: ${formatDateCell(saved.tgl_surat)} • ${saved.perihal}`;
+      if (typeof SIPAKAR_API !== 'undefined' && typeof SIPAKAR_API.buildKadisWaUrl === 'function') {
+        document.getElementById('waAlertLink').href = SIPAKAR_API.buildKadisWaUrl(masukState.kadisWa, saved);
+      }
       document.getElementById('waAlertBox').classList.remove('hidden');
 
       renderMasuk();
@@ -259,7 +303,7 @@
     });
 
     (async () => {
-      if (SIPAKAR_API.isConnected()) {
+      if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
         try {
           const res = await SIPAKAR_API.get({ action: 'initData' });
           if (res.status === 'success' && res.data) {
