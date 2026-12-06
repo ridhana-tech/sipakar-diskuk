@@ -37,6 +37,13 @@
     const user = SIPAKAR_LAYOUT.init('dashboard', 'Dashboard SIPAKAR');
     const main = document.getElementById('sipakarMainContent');
 
+    function getWelcomeLabel(role) {
+      const r = String(role || '').trim();
+      if (r === 'SuperAdmin') return 'Selamat Datang Super Admin';
+      if (r === 'Resepsionis') return 'Selamat Datang Resepsionis';
+      return `Selamat Datang ${r || 'Pegawai'}`;
+    }
+
     function getTodayJakarta() {
       const now = new Date();
       const parts = new Intl.DateTimeFormat('en-CA', {
@@ -51,52 +58,72 @@
     }
 
     const todayStr = getTodayJakarta();
+    const welcomeText = getWelcomeLabel(user.role);
 
     main.innerHTML = `
-      <!-- 3 Kartu Utama: Naskah Masuk, Naskah Keluar, Disposisi -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <a href="persuratan.html" class="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-navy-800 transition block">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">Naskah Masuk</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">Persuratan</span>
-          </div>
-          <p id="dashCountMasuk" class="text-3xl font-bold text-navy-900 mt-2">0</p>
-          <p class="text-[11px] text-slate-500 mt-1">Hari ini (${todayStr}): <span id="dashTodayMasuk" class="font-semibold text-navy-900">0</span> naskah</p>
-        </a>
-
-        <a href="persuratan.html" class="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-navy-800 transition block">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">Naskah Keluar</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">Persuratan</span>
-          </div>
-          <p id="dashCountKeluar" class="text-3xl font-bold text-navy-900 mt-2">0</p>
-          <p class="text-[11px] text-slate-500 mt-1">Hari ini (${todayStr}): <span id="dashTodayKeluar" class="font-semibold text-navy-900">0</span> naskah</p>
-        </a>
-
-        <a href="disposisi.html" class="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-navy-800 transition block">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">Disposisi</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">Alur Berjenjang</span>
-          </div>
-          <p id="dashCountDisposisi" class="text-3xl font-bold text-navy-900 mt-2">0</p>
-          <p class="text-[11px] text-slate-500 mt-1">Hari ini (${todayStr}): <span id="dashTodayDisposisi" class="font-semibold text-navy-900">0</span> disposisi</p>
-        </a>
+      <!-- Banner Sambutan -->
+      <div class="sipakar-card p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">
+            ${user.role || 'Pengguna'}
+          </span>
+          <h3 class="text-lg font-bold text-navy-900 mt-1">${welcomeText}</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            ${user.nama_pegawai || ''} • Dinas Koperasi, Usaha Kecil, Transmigrasi, Energi Dan Sumber Daya Mineral Kabupaten Karanganyar
+          </p>
+        </div>
+        <div class="text-xs text-slate-500">
+          Tanggal: <span class="font-semibold text-navy-900">${todayStr}</span>
+        </div>
       </div>
 
-      <!-- List Naskah Pada Hari Itu -->
-      <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+      <!-- 3 Kartu Utama: Jumlah Naskah Masuk, Jumlah Naskah Keluar, Total Naskah -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="naskah-masuk.html" class="sipakar-card p-5 hover:border-navy-800 transition block">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Jumlah Naskah Masuk</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">Masuk</span>
+          </div>
+          <p id="jmlNaskahMasuk" class="text-3xl font-bold text-navy-900 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Hari ini: <span id="hariIniMasuk" class="font-semibold text-navy-900">0</span> naskah</p>
+        </a>
+
+        <a href="naskah-keluar.html" class="sipakar-card p-5 hover:border-navy-800 transition block">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Jumlah Naskah Keluar</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">Keluar</span>
+          </div>
+          <p id="jmlNaskahKeluar" class="text-3xl font-bold text-navy-900 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Hari ini: <span id="hariIniKeluar" class="font-semibold text-navy-900">0</span> naskah</p>
+        </a>
+
+        <div class="sipakar-card p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">Total Naskah</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-900 text-white">Gabungan</span>
+          </div>
+          <p id="totalNaskah" class="text-3xl font-bold text-navy-900 mt-2">0</p>
+          <p class="text-[11px] text-slate-500 mt-1">Hari ini: <span id="hariIniTotal" class="font-semibold text-navy-900">0</span> naskah</p>
+        </div>
+      </div>
+
+      <!-- Ringkasan Naskah Masuk dan Keluar Selama Satu Hari -->
+      <div class="sipakar-card overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 id="listHeading" class="text-sm font-semibold text-navy-900">List Naskah Hari Ini (${todayStr})</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Naskah masuk dan naskah keluar yang tercatat pada hari ini.</p>
+            <h3 class="text-sm font-semibold text-navy-900">Ringkasan Naskah Masuk dan Keluar (${todayStr})</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi dan daftar naskah masuk serta naskah keluar selama satu hari.</p>
           </div>
-          <div class="inline-flex rounded-xl bg-navy-50 p-1 text-xs">
-            <button id="btnFilterToday" type="button" class="px-3 py-1.5 rounded-lg font-semibold bg-navy-900 text-white cursor-pointer">
-              Hari Ini
-            </button>
-            <button id="btnFilterAll" type="button" class="px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-navy-900 cursor-pointer">
-              Semua Tanggal
-            </button>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-3 py-1 rounded-full bg-navy-100 text-navy-900 font-medium">
+              Masuk: <strong id="ringkasMasuk">0</strong>
+            </span>
+            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-900 font-medium">
+              Keluar: <strong id="ringkasKeluar">0</strong>
+            </span>
+            <span class="px-3 py-1 rounded-full bg-navy-900 text-white font-semibold">
+              Total Hari Ini: <strong id="ringkasTotal">0</strong>
+            </span>
           </div>
         </div>
 
@@ -104,26 +131,18 @@
           <table class="w-full text-left border-collapse text-xs">
             <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
               <tr>
-                <th class="py-3 px-4 font-semibold">Jenis</th>
+                <th class="py-3 px-4 font-semibold">Jenis Naskah</th>
                 <th class="py-3 px-4 font-semibold">No. Agenda / No. Surat</th>
-                <th class="py-3 px-4 font-semibold">Tanggal</th>
                 <th class="py-3 px-4 font-semibold">Asal / Tujuan</th>
                 <th class="py-3 px-4 font-semibold">Perihal</th>
                 <th class="py-3 px-4 font-semibold">Status</th>
               </tr>
             </thead>
-            <tbody id="todayNaskahBody" class="divide-y divide-slate-100"></tbody>
+            <tbody id="ringkasanHarianBody" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
     `;
-
-    const dashState = {
-      onlyToday: true,
-      masuk: [],
-      keluar: [],
-      disposisi: []
-    };
 
     function normalizeDateVal(raw) {
       if (!raw) return '';
@@ -131,107 +150,84 @@
       return str.length >= 10 ? str.slice(0, 10) : str;
     }
 
-    function renderDashboard() {
-      const masukToday = dashState.masuk.filter((m) => normalizeDateVal(m.tgl_terima || m.tgl_surat) === todayStr);
-      const keluarToday = dashState.keluar.filter((k) => normalizeDateVal(k.tgl_surat) === todayStr);
-      const dspToday = dashState.disposisi.filter((d) => normalizeDateVal(d.tgl_disposisi) === todayStr);
+    function renderDashboardData(masukList, keluarList) {
+      const jmlMasuk = masukList.length;
+      const jmlKeluar = keluarList.length;
+      const totalSemua = jmlMasuk + jmlKeluar;
 
-      document.getElementById('dashCountMasuk').textContent = dashState.masuk.length;
-      document.getElementById('dashCountKeluar').textContent = dashState.keluar.length;
-      document.getElementById('dashCountDisposisi').textContent = dashState.disposisi.length;
+      const masukToday = masukList.filter((m) => normalizeDateVal(m.tgl_terima || m.tgl_surat) === todayStr);
+      const keluarToday = keluarList.filter((k) => normalizeDateVal(k.tgl_surat) === todayStr);
+      const totalToday = masukToday.length + keluarToday.length;
 
-      document.getElementById('dashTodayMasuk').textContent = masukToday.length;
-      document.getElementById('dashTodayKeluar').textContent = keluarToday.length;
-      document.getElementById('dashTodayDisposisi').textContent = dspToday.length;
+      document.getElementById('jmlNaskahMasuk').textContent = jmlMasuk;
+      document.getElementById('jmlNaskahKeluar').textContent = jmlKeluar;
+      document.getElementById('totalNaskah').textContent = totalSemua;
 
-      const sourceMasuk = dashState.onlyToday ? masukToday : dashState.masuk;
-      const sourceKeluar = dashState.onlyToday ? keluarToday : dashState.keluar;
+      document.getElementById('hariIniMasuk').textContent = masukToday.length;
+      document.getElementById('hariIniKeluar').textContent = keluarToday.length;
+      document.getElementById('hariIniTotal').textContent = totalToday;
 
-      document.getElementById('listHeading').textContent = dashState.onlyToday
-        ? `List Naskah Hari Ini (${todayStr})`
-        : 'Seluruh List Naskah (Masuk & Keluar)';
+      document.getElementById('ringkasMasuk').textContent = masukToday.length;
+      document.getElementById('ringkasKeluar').textContent = keluarToday.length;
+      document.getElementById('ringkasTotal').textContent = totalToday;
 
-      const combined = [
-        ...sourceMasuk.map((m) => ({
+      const dailyRows = [
+        ...masukToday.map((m) => ({
           jenis: 'Naskah Masuk',
-          badgeClass: 'bg-navy-100 text-navy-900',
+          badge: 'bg-navy-100 text-navy-900',
           nomor: m.no_agenda ? `${m.no_agenda} (${m.no_surat || '-'})` : (m.no_surat || '-'),
-          tanggal: normalizeDateVal(m.tgl_terima || m.tgl_surat) || '-',
           pihak: m.asal_surat || '-',
           perihal: m.perihal || '-',
-          status: m.status_disposisi || 'Menunggu Disposisi',
-          fileUrl: m.file_url || ''
+          status: m.status_disposisi || 'Menunggu Disposisi'
         })),
-        ...sourceKeluar.map((k) => ({
+        ...keluarToday.map((k) => ({
           jenis: 'Naskah Keluar',
-          badgeClass: 'bg-sky-100 text-sky-900',
+          badge: 'bg-sky-100 text-sky-900',
           nomor: k.no_surat || '-',
-          tanggal: normalizeDateVal(k.tgl_surat) || '-',
           pihak: k.tujuan || '-',
           perihal: k.perihal || '-',
-          status: k.status || 'Terkirim',
-          fileUrl: k.file_url || ''
+          status: k.status || 'Terkirim'
         }))
-      ].sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+      ];
 
-      const tbody = document.getElementById('todayNaskahBody');
-      if (!combined.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-7 px-4 text-center text-slate-400">
-          ${dashState.onlyToday ? `Belum ada naskah masuk maupun keluar pada tanggal ${todayStr}.` : 'Belum ada data naskah.'}
+      const tbody = document.getElementById('ringkasanHarianBody');
+      if (!dailyRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-7 px-4 text-center text-slate-400">
+          Belum ada naskah masuk maupun naskah keluar pada hari ini (${todayStr}).
         </td></tr>`;
         return;
       }
 
-      tbody.innerHTML = combined.map((row) => `
+      tbody.innerHTML = dailyRows.map((r) => `
         <tr class="hover:bg-slate-50 align-top">
           <td class="py-3 px-4 whitespace-nowrap">
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${row.badgeClass}">${row.jenis}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${r.badge}">${r.jenis}</span>
           </td>
-          <td class="py-3 px-4 font-semibold text-navy-900">${row.nomor}</td>
-          <td class="py-3 px-4 whitespace-nowrap text-slate-600">${row.tanggal}</td>
-          <td class="py-3 px-4 text-slate-700">${row.pihak}</td>
-          <td class="py-3 px-4 text-slate-800">
-            <div>${row.perihal}</div>
-            ${row.fileUrl ? `<a href="${row.fileUrl}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-navy-700 underline mt-0.5 inline-block">Lihat Berkas</a>` : ''}
-          </td>
+          <td class="py-3 px-4 font-semibold text-navy-900">${r.nomor}</td>
+          <td class="py-3 px-4 text-slate-700">${r.pihak}</td>
+          <td class="py-3 px-4 text-slate-800">${r.perihal}</td>
           <td class="py-3 px-4 whitespace-nowrap">
-            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${row.status}</span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${r.status}</span>
           </td>
         </tr>
       `).join('');
     }
 
-    const btnToday = document.getElementById('btnFilterToday');
-    const btnAll = document.getElementById('btnFilterAll');
-
-    btnToday.addEventListener('click', () => {
-      dashState.onlyToday = true;
-      btnToday.className = 'px-3 py-1.5 rounded-lg font-semibold bg-navy-900 text-white cursor-pointer';
-      btnAll.className = 'px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-navy-900 cursor-pointer';
-      renderDashboard();
-    });
-
-    btnAll.addEventListener('click', () => {
-      dashState.onlyToday = false;
-      btnAll.className = 'px-3 py-1.5 rounded-lg font-semibold bg-navy-900 text-white cursor-pointer';
-      btnToday.className = 'px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-navy-900 cursor-pointer';
-      renderDashboard();
-    });
-
     (async () => {
-      if (SIPAKAR_API.isConnected()) {
+      let masuk = [];
+      let keluar = [];
+      if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
         try {
           const res = await SIPAKAR_API.get({ action: 'initData' });
           if (res.status === 'success' && res.data) {
-            if (Array.isArray(res.data.naskahMasuk)) dashState.masuk = res.data.naskahMasuk;
-            if (Array.isArray(res.data.naskahKeluar)) dashState.keluar = res.data.naskahKeluar;
-            if (Array.isArray(res.data.disposisi)) dashState.disposisi = res.data.disposisi;
+            if (Array.isArray(res.data.naskahMasuk)) masuk = res.data.naskahMasuk;
+            if (Array.isArray(res.data.naskahKeluar)) keluar = res.data.naskahKeluar;
           }
         } catch (err) {
           console.error(err);
         }
       }
-      renderDashboard();
+      renderDashboardData(masuk, keluar);
     })();
   </script>
 </body>

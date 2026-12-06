@@ -27,37 +27,38 @@
   <script src="assets/js/api.js"></script>
   <script src="assets/js/layout.js"></script>
   <script>
-    const user = SIPAKAR_LAYOUT.init('progress', 'Progress Pekerjaan & Tindak Lanjut');
+    const user = SIPAKAR_LAYOUT.init('progress', 'Progress Pekerjaan');
     const main = document.getElementById('sipakarMainContent');
 
     main.innerHTML = `
-      <div class="sipakar-card p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="sipakar-card p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">
-            ${user.role === 'Pegawai' ? 'Workspace Pegawai' : 'Monitoring Progres'}
-          </span>
-          <h3 class="text-sm font-semibold text-navy-900 mt-1.5">Daftar Tugas Disposisi &amp; Update Progres</h3>
-          <p class="text-xs text-slate-500">Perbarui persentase penyelesaian, uraian progres, dan bukti dukung.</p>
+          <h3 class="text-sm font-semibold text-navy-900">Pembaruan Progres Pekerjaan &amp; Bukti Dukung</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            ${user.role === 'Pegawai'
+              ? `Tugas disposisi untuk ${user.nama_pegawai} (${user.unit_kerja || '-'}).`
+              : 'Pantau dan perbarui progres tindak lanjut disposisi.'}
+          </p>
         </div>
       </div>
 
-      <div id="tugasGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div id="gridProgress" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
-      <div id="prgModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+      <div id="modalPrg" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 class="text-base font-semibold text-navy-900">Update Progres Tugas</h3>
+            <h3 class="text-base font-semibold text-navy-900">Update Progres</h3>
             <button id="btnTutupPrg" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
           </div>
           <form id="formPrg" class="mt-4 space-y-3 text-xs">
-            <p id="prgJudulTugas" class="font-semibold text-navy-900 bg-navy-50 p-3 rounded-xl"></p>
+            <p id="lblTugasPrg" class="font-semibold text-navy-900 bg-navy-50 p-3 rounded-xl"></p>
             <div>
-              <label class="block font-medium mb-1">Persentase Penyelesaian (0 - 100%)</label>
-              <input type="number" name="persentase" min="0" max="100" value="75" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              <label class="block font-medium mb-1">Persentase (0 - 100%)</label>
+              <input type="number" name="persentase" min="0" max="100" value="100" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
             </div>
             <div>
               <label class="block font-medium mb-1">Uraian Progres</label>
-              <textarea name="uraian" rows="3" required placeholder="Ringkasan tindak lanjut pekerjaan..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+              <textarea name="uraian_progres" rows="3" required placeholder="Tuliskan hasil tindak lanjut..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
             </div>
             <div>
               <label class="block font-medium mb-1">Bukti Dukung (PDF / Gambar)</label>
@@ -71,66 +72,141 @@
       </div>
     `;
 
-    const tugasList = [
-      { id: 'DSP-002', judul: 'Rekap Data Koperasi Binaan Karanganyar', batas: '2026-12-09', persen: 50, uraian: 'Data koperasi aktif tahap verifikasi kecamatan.' },
-      { id: 'DSP-005', judul: 'Penyusunan Bahan Koordinasi Usaha Mikro', batas: '2026-12-11', persen: 25, uraian: 'Pengumpulan data pelaku usaha mikro.' }
-    ];
+    const prgState = {
+      disposisi: [],
+      progress: [],
+      activeDsp: null
+    };
 
-    let selectedTugas = null;
-    const prgModal = document.getElementById('prgModal');
+    function getLatestPercent(idDsp, fallbackStatus) {
+      const logs = prgState.progress.filter((p) => p.id_disposisi === idDsp);
+      if (logs.length) {
+        const last = logs[logs.length - 1];
+        return Math.max(0, Math.min(100, Number(last.persentase || 0)));
+      }
+      const match = String(fallbackStatus || '').match(/(\d+)%/);
+      return match ? Number(match[1]) : 0;
+    }
 
-    function renderTugas() {
-      document.getElementById('tugasGrid').innerHTML = tugasList.map((t, idx) => `
-        <div class="sipakar-card p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-semibold text-navy-800">${t.id}</span>
-            <span class="text-[11px] text-slate-500">Batas: ${t.batas}</span>
+    function renderProgress() {
+      const isPegawai = String(user.role || '').trim() === 'Pegawai';
+      const list = prgState.disposisi.filter((d) => {
+        if (!isPegawai) return true;
+        return !d.kepada_nip || String(d.kepada_nip).trim() === String(user.nip).trim();
+      });
+
+      const container = document.getElementById('gridProgress');
+      if (!list.length) {
+        container.innerHTML = `<div class="sipakar-card p-6 col-span-full text-center text-xs text-slate-400">Belum ada disposisi pekerjaan.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((d, idx) => {
+        const pct = getLatestPercent(d.id_disposisi, d.status_progres);
+        const latestLog = [...prgState.progress].reverse().find((p) => p.id_disposisi === d.id_disposisi);
+        return `<div class="sipakar-card p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-navy-900">${d.id_disposisi}</span>
+            <span class="text-[11px] text-slate-500">Batas: ${d.batas_waktu || '-'}</span>
           </div>
-          <h4 class="text-sm font-semibold text-navy-900">${t.judul}</h4>
-          <p class="text-xs text-slate-600">${t.uraian}</p>
+          <h4 class="text-sm font-semibold text-navy-900">${d.instruksi || '-'}</h4>
+          <p class="text-xs text-slate-600">${(latestLog && latestLog.uraian_progres) || d.catatan || '-'}</p>
+          ${latestLog && latestLog.bukti_url
+            ? `<a href="${latestLog.bukti_url}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-navy-700 underline inline-block">Lihat Bukti Dukung</a>`
+            : ''}
           <div>
             <div class="flex justify-between text-[11px] font-medium mb-1">
               <span>Progres</span>
-              <span>${t.persen}%</span>
+              <span>${pct}%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-navy-100 overflow-hidden">
-              <div class="h-full bg-navy-900 rounded-full" style="width:${t.persen}%"></div>
+              <div class="h-full bg-navy-900 rounded-full" style="width:${pct}%"></div>
             </div>
           </div>
-          <button type="button" data-idx="${idx}" class="btn-update-prg w-full py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
+          <button type="button" data-idx="${idx}" class="btn-edit-prg w-full py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
             Update Progres
           </button>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
 
-      document.querySelectorAll('.btn-update-prg').forEach((btn) => {
+      document.querySelectorAll('.btn-edit-prg').forEach((btn) => {
         btn.addEventListener('click', () => {
-          selectedTugas = tugasList[Number(btn.dataset.idx)];
-          document.getElementById('prgJudulTugas').textContent = `${selectedTugas.id} —${selectedTugas.judul}`;
-          prgModal.classList.remove('hidden');
-          prgModal.classList.add('flex');
+          prgState.activeDsp = list[Number(btn.dataset.idx)];
+          document.getElementById('lblTugasPrg').textContent = `${prgState.activeDsp.id_disposisi} — ${prgState.activeDsp.instruksi || ''}`;
+          document.getElementById('modalPrg').classList.remove('hidden');
+          document.getElementById('modalPrg').classList.add('flex');
         });
       });
     }
 
+    const modalPrg = document.getElementById('modalPrg');
+    const formPrg = document.getElementById('formPrg');
+
     document.getElementById('btnTutupPrg').addEventListener('click', () => {
-      prgModal.classList.add('hidden');
-      prgModal.classList.remove('flex');
+      modalPrg.classList.add('hidden');
+      modalPrg.classList.remove('flex');
     });
 
-    document.getElementById('formPrg').addEventListener('submit', (e) => {
+    formPrg.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!selectedTugas) return;
-      const fd = Object.fromEntries(new FormData(e.target).entries());
-      selectedTugas.persen = Math.max(0, Math.min(100, Number(fd.persentase || 0)));
-      selectedTugas.uraian = fd.uraian;
-      renderTugas();
-      prgModal.classList.add('hidden');
-      prgModal.classList.remove('flex');
-      e.target.reset();
+      if (!prgState.activeDsp) return;
+      const fd = Object.fromEntries(new FormData(formPrg).entries());
+      const fileInput = formPrg.querySelector('input[type="file"]');
+      const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+      const pct = Math.max(0, Math.min(100, Number(fd.persentase || 0)));
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+
+      const payload = {
+        action: 'updateProgress',
+        id_disposisi: prgState.activeDsp.id_disposisi,
+        id_surat: prgState.activeDsp.id_surat || '',
+        pelaksana_nip: user.nip || '',
+        pelaksana_nama: user.nama_pegawai || '',
+        unit_kerja: user.unit_kerja || prgState.activeDsp.kepada_unit || '',
+        persentase: pct,
+        uraian_progres: fd.uraian_progres || '',
+        fileBase64,
+        fileName: file ? file.name : '',
+        mimeType: file ? file.type : ''
+      };
+
+      let savedLog = {
+        id_disposisi: payload.id_disposisi,
+        persentase: pct,
+        uraian_progres: payload.uraian_progres,
+        bukti_url: '',
+        tgl_update: today
+      };
+
+      if (SIPAKAR_API.isConnected()) {
+        const res = await SIPAKAR_API.post(payload);
+        if (res.status === 'success' && res.item) savedLog = res.item;
+      }
+
+      prgState.progress.push(savedLog);
+      prgState.activeDsp.status_progres = pct === 100
+        ? 'Selesai (100%)'
+        : (pct > 0 ? `Dalam Proses (${pct}%)` : 'Belum Mulai (0%)');
+
+      renderProgress();
+      modalPrg.classList.add('hidden');
+      modalPrg.classList.remove('flex');
+      formPrg.reset();
     });
 
-    renderTugas();
+    (async () => {
+      if (SIPAKAR_API.isConnected()) {
+        try {
+          const res = await SIPAKAR_API.get({ action: 'initData' });
+          if (res.status === 'success' && res.data) {
+            if (Array.isArray(res.data.disposisi)) prgState.disposisi = res.data.disposisi;
+            if (Array.isArray(res.data.progress)) prgState.progress = res.data.progress;
+          }
+        } catch (err) { console.error(err); }
+      }
+      renderProgress();
+    })();
   </script>
 </body>
 </html>

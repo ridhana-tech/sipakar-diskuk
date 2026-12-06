@@ -13,11 +13,11 @@ const SIPAKAR_LAYOUT = {
     return role === 'SuperAdmin' || role === 'Resepsionis';
   },
 
-  init(activePage, pageTitle) {
+  init(activeModule, pageTitle) {
     const user = this.getSession();
     if (!user) return null;
 
-    if (activePage === 'dashboard' && user.role === 'Pegawai' && user.initialTab === 'tugas_saya') {
+    if (activeModule === 'dashboard' && user.role === 'Pegawai' && user.initialTab === 'tugas_saya') {
       user.initialTab = 'opened';
       sessionStorage.setItem('sipakar_session', JSON.stringify(user));
       window.location.href = 'progress.html';
@@ -25,48 +25,34 @@ const SIPAKAR_LAYOUT = {
     }
 
     const currentFile = (window.location.pathname.split('/').pop() || '').toLowerCase();
-    const urlParams = new URLSearchParams(window.location.search);
-    const activeSubTab = (urlParams.get('tab') || '').toLowerCase();
 
     const fullAccessMenus = [
-      { type: 'item', key: 'beranda', label: 'Beranda', href: 'dashboard.html', match: () => currentFile === 'dashboard.html' },
+      { type: 'item', key: 'dashboard', label: 'Beranda', href: 'dashboard.html', match: () => activeModule === 'dashboard' || currentFile === 'dashboard.html' },
       { type: 'divider' },
-      {
-        type: 'item',
-        key: 'naskah_masuk',
-        label: 'Naskah Masuk',
-        href: 'naskah-masuk.html',
-        match: () => currentFile === 'naskah-masuk.html' && activeSubTab !== 'keluar'
-      },
-      {
-        type: 'item',
-        key: 'naskah_keluar',
-        label: 'Naskah Keluar',
-        href: 'naskah-keluar.html',
-        match: () => currentFile === 'naskah-keluar.html' && activeSubTab === 'keluar'
-      },
-      { type: 'item', key: 'disposisi', label: 'Disposisi', href: 'disposisi.html', match: () => currentFile === 'disposisi.html' },
+      { type: 'item', key: 'naskah_masuk', label: 'Naskah Masuk', href: 'naskah-masuk.html', match: () => activeModule === 'naskah_masuk' || currentFile === 'naskah-masuk.html' },
+      { type: 'item', key: 'naskah_keluar', label: 'Naskah Keluar', href: 'naskah-keluar.html', match: () => activeModule === 'naskah_keluar' || currentFile === 'naskah-keluar.html' },
+      { type: 'item', key: 'disposisi', label: 'Disposisi', href: 'disposisi.html', match: () => activeModule === 'disposisi' || currentFile === 'disposisi.html' },
       { type: 'divider' },
-      { type: 'item', key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html', match: () => currentFile === 'agenda.html' },
-      { type: 'item', key: 'sk', label: 'Daftar SK', href: 'sk.html', match: () => currentFile === 'sk.html' }
+      { type: 'item', key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html', match: () => activeModule === 'agenda' || currentFile === 'agenda.html' },
+      { type: 'item', key: 'sk', label: 'Daftar SK', href: 'sk.html', match: () => activeModule === 'sk' || currentFile === 'sk.html' }
     ];
 
-    const defaultMenus = [
-      { type: 'item', key: 'dashboard', label: 'Beranda', href: 'dashboard.html', match: () => activePage === 'dashboard' },
-      { type: 'item', key: 'persuratan', label: 'Persuratan', href: 'persuratan.html', match: () => activePage === 'persuratan' },
-      { type: 'item', key: 'disposisi', label: 'Disposisi', href: 'disposisi.html', match: () => activePage === 'disposisi' },
-      { type: 'item', key: 'progress', label: 'Progress Pekerjaan', href: 'progress.html', match: () => activePage === 'progress' },
-      { type: 'item', key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html', match: () => activePage === 'agenda' },
-      { type: 'item', key: 'sk', label: 'Daftar SK', href: 'sk.html', match: () => activePage === 'sk' }
+    const generalMenus = [
+      { type: 'item', key: 'dashboard', label: 'Beranda', href: 'dashboard.html', match: () => activeModule === 'dashboard' || currentFile === 'dashboard.html' },
+      { type: 'item', key: 'naskah_masuk', label: 'Naskah Masuk', href: 'naskah-masuk.html', match: () => activeModule === 'naskah_masuk' || currentFile === 'naskah-masuk.html' },
+      { type: 'item', key: 'disposisi', label: 'Disposisi', href: 'disposisi.html', match: () => activeModule === 'disposisi' || currentFile === 'disposisi.html' },
+      { type: 'item', key: 'progress', label: 'Progress Pekerjaan', href: 'progress.html', match: () => activeModule === 'progress' || currentFile === 'progress.html' },
+      { type: 'item', key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html', match: () => activeModule === 'agenda' || currentFile === 'agenda.html' },
+      { type: 'item', key: 'sk', label: 'Daftar SK', href: 'sk.html', match: () => activeModule === 'sk' || currentFile === 'sk.html' }
     ];
 
-    const menuList = this.hasFullAccess(user) ? fullAccessMenus : defaultMenus;
+    const menuList = this.hasFullAccess(user) ? fullAccessMenus : generalMenus;
 
     const navHtml = menuList.map((m) => {
       if (m.type === 'divider') {
         return `<hr class="my-2.5 border-navy-800" />`;
       }
-      const isActive = typeof m.match === 'function' ? m.match() : m.key === activePage;
+      const isActive = typeof m.match === 'function' ? m.match() : false;
       const cls = isActive
         ? 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-navy-800 text-white font-medium text-sm'
         : 'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800/70 hover:text-white text-sm transition';
@@ -76,7 +62,7 @@ const SIPAKAR_LAYOUT = {
     const isConnected = typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected();
     const badgeHtml = isConnected
       ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">DB_SIPAKAR_DISKUK Terhubung</span>`
-      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-100 text-navy-900">Mode Tampilan</span>`;
+      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-100 text-navy-900">Mode Lokal</span>`;
 
     document.body.className = 'font-poppins bg-navy-50 text-slate-800 antialiased';
     document.body.innerHTML = `

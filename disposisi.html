@@ -33,20 +33,20 @@
     main.innerHTML = `
       <div class="sipakar-card p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 class="text-sm font-semibold text-navy-900">Alur Disposisi Berjenjang</h3>
+          <h3 class="text-sm font-semibold text-navy-900">Disposisi Surat Berjenjang</h3>
           <p class="text-xs text-slate-500 mt-0.5">
             Kepala Dinas &rarr; Sekretaris Dinas &rarr; Kabid Koperasi / Kabid UKT ESDM / Kasubbag Umum &rarr; Pegawai
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <select id="filterStatus" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+          <select id="filterStatusDsp" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
             <option value="">Semua Status</option>
             <option value="Belum Mulai">Belum Mulai</option>
             <option value="Dalam Proses">Dalam Proses</option>
             <option value="Selesai">Selesai</option>
           </select>
-          <button id="btnBukaFormDisposisi" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
-            + Buat Disposisi
+          <button id="btnTambahDsp" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
+            + Buat / Teruskan Disposisi
           </button>
         </div>
       </div>
@@ -63,34 +63,25 @@
                 <th class="py-3 px-4 font-semibold">Status &amp; Aksi</th>
               </tr>
             </thead>
-            <tbody id="disposisiList" class="divide-y divide-slate-100"></tbody>
+            <tbody id="bodyDsp" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
 
-      <div id="dspModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+      <div id="modalDsp" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
           <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 class="text-base font-semibold text-navy-900">Form Disposisi Berjenjang</h3>
-            <button id="btnTutupDspModal" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+            <button id="btnTutupDsp" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
           </div>
           <form id="formDsp" class="mt-4 space-y-3 text-xs">
             <div>
-              <label class="block font-medium mb-1">Surat Rujukan</label>
-              <select name="surat_label" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                <option>001/SM/XII/2026 — 500.10/412 (Undangan Rakor Koperasi &amp; UMKM)</option>
-                <option>002/SM/XII/2026 — 500.13/88 (Evaluasi Energi &amp; Transmigrasi)</option>
-              </select>
+              <label class="block font-medium mb-1">Surat Masuk Rujukan</label>
+              <select id="selectSuratRujukan" name="id_surat" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
             </div>
             <div>
-              <label class="block font-medium mb-1">Tujuan Disposisi</label>
-              <select name="tujuan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                <option>Sekretaris Dinas (Sekretariat)</option>
-                <option>Kepala Bidang Koperasi (Bidang Koperasi)</option>
-                <option>Kepala Bidang UKT ESDM (Bidang UKT ESDM)</option>
-                <option>Kepala Sub Bagian Umum (Sub Bagian Umum)</option>
-                <option>Pegawai: Natalia Ardila Putri, S.P. (Bidang Koperasi)</option>
-              </select>
+              <label class="block font-medium mb-1">Disposisikan Kepada</label>
+              <select id="selectTujuanDsp" name="tujuan_idx" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -100,17 +91,19 @@
                   <option>Koordinasikan</option>
                   <option>Hadiri &amp; Laporkan</option>
                   <option>Pelajari &amp; Telaah</option>
+                  <option>Arsipkan</option>
                 </select>
               </div>
               <div>
                 <label class="block font-medium mb-1">Batas Waktu</label>
-                <input type="date" name="batas_waktu" value="2026-12-12" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                <input type="date" name="batas_waktu" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
               </div>
             </div>
             <div>
               <label class="block font-medium mb-1">Catatan</label>
-              <textarea name="catatan" rows="2" placeholder="Catatan arahan disposisi..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+              <textarea name="catatan" rows="2" placeholder="Catatan atau arahan disposisi..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
             </div>
+            <input type="hidden" name="id_disposisi_induk" id="dspIndukInput" value="" />
             <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium cursor-pointer">
               Simpan Disposisi
             </button>
@@ -119,73 +112,161 @@
       </div>
     `;
 
-    const sampleDisposisi = [
-      {
-        id: 'DSP-001',
-        surat: '500.10/412 — Undangan Rakor Koperasi & UMKM',
-        dari: 'Kepala Dinas',
-        kepada: 'Sekretaris Dinas (Sekretariat)',
-        instruksi: 'Koordinasikan & Tindak Lanjuti',
-        catatan: 'Mohon disiapkan bahan koordinasi dengan bidang terkait.',
-        batas: '2026-12-10',
-        status: 'Dalam Proses (40%)'
-      },
-      {
-        id: 'DSP-002',
-        surat: '500.10/412 — Undangan Rakor Koperasi & UMKM',
-        dari: 'Kepala Bidang Koperasi',
-        kepada: 'Pegawai: Natalia Ardila Putri, S.P.',
-        instruksi: 'Pelajari & Siapkan Paparan',
-        catatan: 'Rekap data koperasi binaan di Karanganyar.',
-        batas: '2026-12-09',
-        status: 'Belum Mulai (0%)'
-      }
+    const dspState = {
+      suratMasuk: [],
+      pegawai: [],
+      items: []
+    };
+
+    const tujuanStatis = [
+      { label: 'Sekretaris Dinas (Sekretariat)', role: 'Sekretaris Dinas', unit: 'Sekretariat', nip: '', nama: '' },
+      { label: 'Kepala Bidang Koperasi (Bidang Koperasi)', role: 'Kepala Bidang Koperasi', unit: 'Bidang Koperasi', nip: '', nama: '' },
+      { label: 'Kepala Bidang UKT ESDM (Bidang UKT ESDM)', role: 'Kepala Bidang UKT ESDM', unit: 'Bidang UKT ESDM', nip: '', nama: '' },
+      { label: 'Kepala Sub Bagian Umum (Sub Bagian Umum)', role: 'Kepala Sub Bagian Umum', unit: 'Sub Bagian Umum', nip: '', nama: '' }
     ];
 
-    function renderDspList() {
-      const f = document.getElementById('filterStatus').value.toLowerCase();
-      const rows = sampleDisposisi.filter((d) => !f || d.status.toLowerCase().includes(f));
-      document.getElementById('disposisiList').innerHTML = rows.map((d) => `
-        <tr class="hover:bg-slate-50 align-top">
-          <td class="py-3 px-4"><div class="font-semibold text-navy-900">${d.id}</div><div class="text-[11px] text-slate-500">${d.surat}</div></td>
-          <td class="py-3 px-4"><div class="text-[11px] text-slate-500">Dari: ${d.dari}</div><div class="font-semibold text-navy-900 mt-0.5">&rarr; ${d.kepada}</div></td>
-          <td class="py-3 px-4"><div class="font-medium text-navy-800">${d.instruksi}</div><div class="text-[11px] text-slate-500">${d.catatan}</div></td>
-          <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-700">${d.batas}</td>
-          <td class="py-3 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-900 font-medium">${d.status}</span></td>
-        </tr>
-      `).join('');
+    function buildTujuanOptions() {
+      const stafOpsi = dspState.pegawai
+        .filter((p) => String(p.role || '').trim() === 'Pegawai')
+        .map((p) => ({
+          label: `Pegawai: ${p.nama_pegawai} (${p.unit_kerja || '-'})`,
+          role: 'Pegawai',
+          unit: p.unit_kerja || '',
+          nip: p.nip || '',
+          nama: p.nama_pegawai || ''
+        }));
+      return [...tujuanStatis, ...stafOpsi];
     }
 
-    document.getElementById('filterStatus').addEventListener('change', renderDspList);
-    const dspModal = document.getElementById('dspModal');
-    document.getElementById('btnBukaFormDisposisi').addEventListener('click', () => {
-      dspModal.classList.remove('hidden');
-      dspModal.classList.add('flex');
-    });
-    document.getElementById('btnTutupDspModal').addEventListener('click', () => {
-      dspModal.classList.add('hidden');
-      dspModal.classList.remove('flex');
-    });
-    document.getElementById('formDsp').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const fd = Object.fromEntries(new FormData(e.target).entries());
-      sampleDisposisi.unshift({
-        id: 'DSP-' + String(sampleDisposisi.length + 1).padStart(3, '0'),
-        surat: fd.surat_label,
-        dari: user.role,
-        kepada: fd.tujuan,
-        instruksi: fd.instruksi,
-        catatan: fd.catatan || '-',
-        batas: fd.batas_waktu,
-        status: 'Belum Mulai (0%)'
+    function getSuratText(idSurat) {
+      const m = dspState.suratMasuk.find((x) => x.id_surat === idSurat);
+      return m ? `${m.no_agenda || ''} ${m.no_surat || ''} — ${m.perihal || ''}`.trim() : (idSurat || '-');
+    }
+
+    function renderDsp() {
+      const statusFilter = document.getElementById('filterStatusDsp').value.toLowerCase();
+      const rows = dspState.items.filter((d) =>
+        !statusFilter || String(d.status_progres || '').toLowerCase().includes(statusFilter)
+      );
+
+      const tbody = document.getElementById('bodyDsp');
+      tbody.innerHTML = rows.length ? rows.map((d) => {
+        const penerima = d.kepada_nip
+          ? `${d.kepada_nama || d.kepada_nip} (${d.kepada_role || 'Pegawai'})`
+          : `${d.kepada_role || '-'} — ${d.kepada_unit || '-'}`;
+
+        return `<tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4">
+            <div class="font-semibold text-navy-900">${d.id_disposisi || '-'}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${getSuratText(d.id_surat)}</div>
+            ${d.id_disposisi_induk ? `<div class="text-[10px] text-navy-700 mt-0.5">Terusan dari: ${d.id_disposisi_induk}</div>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-[11px] text-slate-500">Dari: <span class="font-medium text-slate-700">${d.dari_role || '-'}</span></div>
+            <div class="font-semibold text-navy-900 mt-0.5">&rarr; ${penerima}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-medium text-navy-800">${d.instruksi || '-'}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${d.catatan || '-'}</div>
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <div class="font-medium text-slate-800">${d.batas_waktu || '-'}</div>
+            <div class="text-[10px] text-slate-400">Tgl: ${d.tgl_disposisi || '-'}</div>
+          </td>
+          <td class="py-3 px-4 space-y-1.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-900 font-medium">${d.status_progres || 'Belum Mulai (0%)'}</span>
+            <div>
+              <button type="button" data-dsp="${d.id_disposisi}" data-surat="${d.id_surat}" class="btn-teruskan px-2.5 py-1 rounded-lg border border-navy-800 text-navy-900 hover:bg-navy-50 text-[11px] font-medium cursor-pointer">
+                Teruskan
+              </button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="5" class="py-6 px-4 text-center text-slate-400">Belum ada data disposisi.</td></tr>`;
+
+      document.querySelectorAll('.btn-teruskan').forEach((btn) => {
+        btn.addEventListener('click', () => openDspModal({
+          id_surat: btn.dataset.surat,
+          id_disposisi_induk: btn.dataset.dsp
+        }));
       });
-      renderDspList();
-      dspModal.classList.add('hidden');
-      dspModal.classList.remove('flex');
-      e.target.reset();
+    }
+
+    const modalDsp = document.getElementById('modalDsp');
+    const formDsp = document.getElementById('formDsp');
+
+    function openDspModal(preset = {}) {
+      const selSurat = document.getElementById('selectSuratRujukan');
+      selSurat.innerHTML = dspState.suratMasuk.length
+        ? dspState.suratMasuk.map((m) => `<option value="${m.id_surat}" ${preset.id_surat === m.id_surat ? 'selected' : ''}>${m.no_agenda || ''} — ${m.no_surat || ''} (${m.perihal || ''})</option>`).join('')
+        : `<option value="">Belum ada naskah masuk</option>`;
+
+      const tujuanList = buildTujuanOptions();
+      const selTujuan = document.getElementById('selectTujuanDsp');
+      selTujuan.innerHTML = tujuanList.map((t, idx) => `<option value="${idx}">${t.label}</option>`).join('');
+      modalDsp.dataset.tujuanList = JSON.stringify(tujuanList);
+
+      document.getElementById('dspIndukInput').value = preset.id_disposisi_induk || '';
+      modalDsp.classList.remove('hidden');
+      modalDsp.classList.add('flex');
+    }
+
+    document.getElementById('btnTambahDsp').addEventListener('click', () => openDspModal());
+    document.getElementById('btnTutupDsp').addEventListener('click', () => {
+      modalDsp.classList.add('hidden');
+      modalDsp.classList.remove('flex');
+    });
+    document.getElementById('filterStatusDsp').addEventListener('change', renderDsp);
+
+    formDsp.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(formDsp).entries());
+      const tujuanList = JSON.parse(modalDsp.dataset.tujuanList || '[]');
+      const chosen = tujuanList[Number(fd.tujuan_idx || 0)] || { role: '', unit: '', nip: '', nama: '' };
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+
+      let newRow = {
+        id_disposisi: 'DSP-' + Date.now().toString().slice(-6),
+        id_surat: fd.id_surat || '',
+        id_disposisi_induk: fd.id_disposisi_induk || '',
+        dari_nip: user.nip || '',
+        dari_role: user.role || '',
+        kepada_nip: chosen.nip || '',
+        kepada_nama: chosen.nama || '',
+        kepada_role: chosen.role || '',
+        kepada_unit: chosen.unit || '',
+        instruksi: fd.instruksi || '',
+        catatan: fd.catatan || '',
+        batas_waktu: fd.batas_waktu || '',
+        tgl_disposisi: today,
+        status_progres: 'Belum Mulai (0%)'
+      };
+
+      if (SIPAKAR_API.isConnected()) {
+        const res = await SIPAKAR_API.post({ action: 'addDisposisi', ...newRow });
+        if (res.status === 'success' && res.item) newRow = Object.assign(newRow, res.item);
+      }
+
+      dspState.items.unshift(newRow);
+      renderDsp();
+      modalDsp.classList.add('hidden');
+      modalDsp.classList.remove('flex');
+      formDsp.reset();
     });
 
-    renderDspList();
+    (async () => {
+      if (SIPAKAR_API.isConnected()) {
+        try {
+          const res = await SIPAKAR_API.get({ action: 'initData' });
+          if (res.status === 'success' && res.data) {
+            if (Array.isArray(res.data.naskahMasuk)) dspState.suratMasuk = res.data.naskahMasuk;
+            if (Array.isArray(res.data.pegawai)) dspState.pegawai = res.data.pegawai;
+            if (Array.isArray(res.data.disposisi)) dspState.items = res.data.disposisi;
+          }
+        } catch (err) { console.error(err); }
+      }
+      renderDsp();
+    })();
   </script>
 </body>
 </html>
