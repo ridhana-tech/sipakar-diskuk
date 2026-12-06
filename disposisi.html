@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Disposisi — SIPAKAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sipakar.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const user = SIPAKAR_LAYOUT.init('disposisi', 'Disposisi Surat Berjenjang');
+    const main = document.getElementById('sipakarMainContent');
+
+    main.innerHTML = `
+      <div class="sipakar-card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-semibold text-navy-900">Alur Disposisi Berjenjang</h3>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Kepala Dinas &rarr; Sekretaris Dinas &rarr; Kabid Koperasi / Kabid UKT ESDM / Kasubbag Umum &rarr; Pegawai
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filterStatus" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="">Semua Status</option>
+            <option value="Belum Mulai">Belum Mulai</option>
+            <option value="Dalam Proses">Dalam Proses</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+          <button id="btnBukaFormDisposisi" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
+            + Buat Disposisi
+          </button>
+        </div>
+      </div>
+
+      <div class="sipakar-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">ID &amp; Surat Rujukan</th>
+                <th class="py-3 px-4 font-semibold">Dari &rarr; Tujuan</th>
+                <th class="py-3 px-4 font-semibold">Instruksi &amp; Catatan</th>
+                <th class="py-3 px-4 font-semibold">Batas Waktu</th>
+                <th class="py-3 px-4 font-semibold">Status &amp; Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="disposisiList" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="dspModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-base font-semibold text-navy-900">Form Disposisi Berjenjang</h3>
+            <button id="btnTutupDspModal" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+          </div>
+          <form id="formDsp" class="mt-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-medium mb-1">Surat Rujukan</label>
+              <select name="surat_label" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option>001/SM/XII/2026 — 500.10/412 (Undangan Rakor Koperasi &amp; UMKM)</option>
+                <option>002/SM/XII/2026 — 500.13/88 (Evaluasi Energi &amp; Transmigrasi)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Tujuan Disposisi</label>
+              <select name="tujuan" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option>Sekretaris Dinas (Sekretariat)</option>
+                <option>Kepala Bidang Koperasi (Bidang Koperasi)</option>
+                <option>Kepala Bidang UKT ESDM (Bidang UKT ESDM)</option>
+                <option>Kepala Sub Bagian Umum (Sub Bagian Umum)</option>
+                <option>Pegawai: Natalia Ardila Putri, S.P. (Bidang Koperasi)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium mb-1">Instruksi</label>
+                <select name="instruksi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option>Tindak Lanjuti</option>
+                  <option>Koordinasikan</option>
+                  <option>Hadiri &amp; Laporkan</option>
+                  <option>Pelajari &amp; Telaah</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-medium mb-1">Batas Waktu</label>
+                <input type="date" name="batas_waktu" value="2026-12-12" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Catatan</label>
+              <textarea name="catatan" rows="2" placeholder="Catatan arahan disposisi..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium cursor-pointer">
+              Simpan Disposisi
+            </button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    const sampleDisposisi = [
+      {
+        id: 'DSP-001',
+        surat: '500.10/412 — Undangan Rakor Koperasi & UMKM',
+        dari: 'Kepala Dinas',
+        kepada: 'Sekretaris Dinas (Sekretariat)',
+        instruksi: 'Koordinasikan & Tindak Lanjuti',
+        catatan: 'Mohon disiapkan bahan koordinasi dengan bidang terkait.',
+        batas: '2026-12-10',
+        status: 'Dalam Proses (40%)'
+      },
+      {
+        id: 'DSP-002',
+        surat: '500.10/412 — Undangan Rakor Koperasi & UMKM',
+        dari: 'Kepala Bidang Koperasi',
+        kepada: 'Pegawai: Natalia Ardila Putri, S.P.',
+        instruksi: 'Pelajari & Siapkan Paparan',
+        catatan: 'Rekap data koperasi binaan di Karanganyar.',
+        batas: '2026-12-09',
+        status: 'Belum Mulai (0%)'
+      }
+    ];
+
+    function renderDspList() {
+      const f = document.getElementById('filterStatus').value.toLowerCase();
+      const rows = sampleDisposisi.filter((d) => !f || d.status.toLowerCase().includes(f));
+      document.getElementById('disposisiList').innerHTML = rows.map((d) => `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4"><div class="font-semibold text-navy-900">${d.id}</div><div class="text-[11px] text-slate-500">${d.surat}</div></td>
+          <td class="py-3 px-4"><div class="text-[11px] text-slate-500">Dari: ${d.dari}</div><div class="font-semibold text-navy-900 mt-0.5">&rarr; ${d.kepada}</div></td>
+          <td class="py-3 px-4"><div class="font-medium text-navy-800">${d.instruksi}</div><div class="text-[11px] text-slate-500">${d.catatan}</div></td>
+          <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-700">${d.batas}</td>
+          <td class="py-3 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-900 font-medium">${d.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('filterStatus').addEventListener('change', renderDspList);
+    const dspModal = document.getElementById('dspModal');
+    document.getElementById('btnBukaFormDisposisi').addEventListener('click', () => {
+      dspModal.classList.remove('hidden');
+      dspModal.classList.add('flex');
+    });
+    document.getElementById('btnTutupDspModal').addEventListener('click', () => {
+      dspModal.classList.add('hidden');
+      dspModal.classList.remove('flex');
+    });
+    document.getElementById('formDsp').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(e.target).entries());
+      sampleDisposisi.unshift({
+        id: 'DSP-' + String(sampleDisposisi.length + 1).padStart(3, '0'),
+        surat: fd.surat_label,
+        dari: user.role,
+        kepada: fd.tujuan,
+        instruksi: fd.instruksi,
+        catatan: fd.catatan || '-',
+        batas: fd.batas_waktu,
+        status: 'Belum Mulai (0%)'
+      });
+      renderDspList();
+      dspModal.classList.add('hidden');
+      dspModal.classList.remove('flex');
+      e.target.reset();
+    });
+
+    renderDspList();
+  </script>
+</body>
+</html>

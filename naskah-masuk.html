@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naskah Masuk — SIPAKAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sipakar.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const user = SIPAKAR_LAYOUT.init('naskah_masuk', 'Naskah Masuk');
+    const main = document.getElementById('sipakarMainContent');
+
+    main.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="sipakar-card p-4">
+          <p class="text-xs text-slate-500">Total Naskah Masuk</p>
+          <p id="totalMasuk" class="text-2xl font-bold text-navy-900 mt-1">0</p>
+        </div>
+        <div class="sipakar-card p-4">
+          <p class="text-xs text-slate-500">Menunggu Disposisi</p>
+          <p id="pendingDisposisi" class="text-2xl font-bold text-navy-900 mt-1">0</p>
+        </div>
+        <div class="sipakar-card p-4">
+          <p class="text-xs text-slate-500">WA Khusus Kepala Dinas</p>
+          <p id="kadisWaDisplay" class="text-sm font-semibold text-navy-900 mt-1.5 truncate">6285156695885</p>
+        </div>
+      </div>
+
+      <div id="waAlertBox" class="hidden bg-navy-900 text-white p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs">
+          <p class="font-semibold text-sky-200">Naskah Masuk Tersimpan — Siap Kirim ke WA Kepala Dinas</p>
+          <p id="waAlertInfo" class="text-slate-200 mt-0.5"></p>
+        </div>
+        <a id="waAlertLink" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-white text-navy-900 text-xs font-semibold">
+          Kirim ke WA Kepala Dinas
+        </a>
+      </div>
+
+      <div class="sipakar-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <input
+          type="text"
+          id="cariMasuk"
+          placeholder="Cari nomor agenda, nomor surat, asal, perihal..."
+          class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-navy-800"
+        />
+        <button id="btnBukaMasuk" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
+          + Input Naskah Masuk
+        </button>
+      </div>
+
+      <div class="sipakar-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Agenda &amp; Tgl Terima</th>
+                <th class="py-3 px-4 font-semibold">No. Surat &amp; Asal</th>
+                <th class="py-3 px-4 font-semibold">Perihal &amp; Sifat</th>
+                <th class="py-3 px-4 font-semibold">Berkas &amp; WA Kadis</th>
+              </tr>
+            </thead>
+            <tbody id="bodyMasuk" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="modalMasuk" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-base font-semibold text-navy-900">Input Naskah Masuk</h3>
+            <button id="btnTutupMasuk" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+          </div>
+          <form id="formMasuk" class="mt-4 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium mb-1">Tanggal Terima</label>
+                <input type="date" name="tgl_terima" value="${new Date().toISOString().slice(0, 10)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-medium mb-1">Sifat Surat</label>
+                <select name="sifat" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option>Biasa</option>
+                  <option>Penting</option>
+                  <option>Segera</option>
+                  <option>Rahasia</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Nomor Surat</label>
+              <input name="no_surat" required placeholder="Contoh: 500.10/412" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Asal Surat</label>
+              <input name="asal_surat" required placeholder="Instansi / pengirim surat" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Perihal</label>
+              <textarea name="perihal" rows="2" required placeholder="Ringkasan perihal surat" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Unggah Berkas (PDF / Gambar)</label>
+              <input type="file" name="berkas" accept=".pdf,image/*" class="w-full text-[11px]" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium cursor-pointer">
+              Simpan Naskah Masuk
+            </button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    const masukState = {
+      search: '',
+      kadisWa: '6285156695885',
+      items: []
+    };
+
+    function renderMasuk() {
+      document.getElementById('totalMasuk').textContent = masukState.items.length;
+      document.getElementById('pendingDisposisi').textContent = masukState.items.filter(
+        (x) => (x.status_disposisi || 'Menunggu Disposisi') === 'Menunggu Disposisi'
+      ).length;
+      const waClean = SIPAKAR_API.normalizeWa(masukState.kadisWa);
+      document.getElementById('kadisWaDisplay').textContent = waClean ? `+${waClean}` : 'Belum diatur';
+
+      const q = masukState.search.trim().toLowerCase();
+      const rows = masukState.items.filter((s) =>
+        !q || [s.no_agenda, s.no_surat, s.asal_surat, s.perihal].some((v) => String(v || '').toLowerCase().includes(q))
+      );
+
+      const tbody = document.getElementById('bodyMasuk');
+      tbody.innerHTML = rows.length ? rows.map((s) => {
+        const waUrl = SIPAKAR_API.buildKadisWaUrl(masukState.kadisWa, s);
+        return `<tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4">
+            <div class="font-semibold text-navy-900">${s.no_agenda || '-'}</div>
+            <div class="text-[11px] text-slate-500">${s.tgl_terima || '-'}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-medium text-slate-800">${s.no_surat || '-'}</div>
+            <div class="text-[11px] text-slate-500">${s.asal_surat || '-'}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-slate-800">${s.perihal || '-'}</div>
+            <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-navy-100 text-navy-900 text-[10px] font-medium">${s.sifat || 'Biasa'}</span>
+          </td>
+          <td class="py-3 px-4 space-y-1.5">
+            <div>
+              ${s.file_url
+                ? `<a href="${s.file_url}" target="_blank" rel="noopener noreferrer" class="text-navy-700 underline font-medium">Lihat Berkas</a>`
+                : `<span class="text-slate-400">Tanpa berkas</span>`}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" data-id="${s.id_surat}" class="btn-wa-kadis px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-medium inline-block">
+                Kirim WA Kadis
+              </a>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-medium ${s.status_wa === 'Terkirim' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${s.status_wa || 'Belum Dikirim'}
+              </span>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="4" class="py-6 px-4 text-center text-slate-400">Belum ada data naskah masuk.</td></tr>`;
+
+      document.querySelectorAll('.btn-wa-kadis').forEach((a) => {
+        a.addEventListener('click', async () => {
+          const target = masukState.items.find((x) => x.id_surat === a.dataset.id);
+          if (target) {
+            target.status_wa = 'Terkirim';
+            if (SIPAKAR_API.isConnected()) {
+              await SIPAKAR_API.post({ action: 'markWaSent', id_surat: target.id_surat });
+            }
+            setTimeout(renderMasuk, 250);
+          }
+        });
+      });
+    }
+
+    document.getElementById('cariMasuk').addEventListener('input', (e) => {
+      masukState.search = e.target.value;
+      renderMasuk();
+    });
+
+    const modalMasuk = document.getElementById('modalMasuk');
+    const formMasuk = document.getElementById('formMasuk');
+
+    document.getElementById('btnBukaMasuk').addEventListener('click', () => {
+      modalMasuk.classList.remove('hidden');
+      modalMasuk.classList.add('flex');
+    });
+
+    document.getElementById('btnTutupMasuk').addEventListener('click', () => {
+      modalMasuk.classList.add('hidden');
+      modalMasuk.classList.remove('flex');
+    });
+
+    formMasuk.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(formMasuk).entries());
+      const fileInput = formMasuk.querySelector('input[type="file"]');
+      const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+
+      let saved = {
+        id_surat: 'SM-' + Date.now(),
+        no_agenda: `${String(masukState.items.length + 1).padStart(3, '0')}/SM/XII/2026`,
+        tgl_terima: data.tgl_terima,
+        no_surat: data.no_surat,
+        asal_surat: data.asal_surat,
+        perihal: data.perihal,
+        sifat: data.sifat,
+        file_url: '',
+        status_disposisi: 'Menunggu Disposisi',
+        status_wa: 'Belum Dikirim'
+      };
+
+      if (SIPAKAR_API.isConnected()) {
+        const res = await SIPAKAR_API.post({
+          action: 'addNaskahMasuk',
+          ...data,
+          diinput_oleh_nip: user.nip,
+          fileBase64,
+          fileName: file ? file.name : '',
+          mimeType: file ? file.type : ''
+        });
+        if (res.status === 'success' && res.item) saved = res.item;
+      }
+
+      masukState.items.unshift(saved);
+      document.getElementById('waAlertInfo').textContent = `${saved.no_agenda} • ${saved.no_surat} • ${saved.perihal}`;
+      document.getElementById('waAlertLink').href = SIPAKAR_API.buildKadisWaUrl(masukState.kadisWa, saved);
+      document.getElementById('waAlertBox').classList.remove('hidden');
+
+      renderMasuk();
+      modalMasuk.classList.add('hidden');
+      modalMasuk.classList.remove('flex');
+      formMasuk.reset();
+    });
+
+    (async () => {
+      if (SIPAKAR_API.isConnected()) {
+        try {
+          const res = await SIPAKAR_API.get({ action: 'initData' });
+          if (res.status === 'success' && res.data) {
+            if (Array.isArray(res.data.naskahMasuk)) masukState.items = res.data.naskahMasuk;
+            if (res.data.kadisWa) masukState.kadisWa = res.data.kadisWa;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      renderMasuk();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekap Agenda — SIPAKAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sipakar.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    SIPAKAR_LAYOUT.init('agenda', 'Rekap Agenda Kegiatan');
+    const main = document.getElementById('sipakarMainContent');
+
+    main.innerHTML = `
+      <div class="sipakar-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-navy-50 p-1 text-xs">
+          <button id="btnModeKalender" type="button" class="px-4 py-1.5 rounded-lg font-semibold bg-navy-900 text-white cursor-pointer">
+            Kalender Bulan
+          </button>
+          <button id="btnModeTabel" type="button" class="px-4 py-1.5 rounded-lg font-medium text-slate-600 cursor-pointer">
+            Mode Tabel
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <button id="btnPrevMonth" type="button" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-navy-50 cursor-pointer">&lt;</button>
+          <span id="bulanLabel" class="font-semibold text-navy-900 min-w-32 text-center">Desember 2026</span>
+          <button id="btnNextMonth" type="button" class="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-navy-50 cursor-pointer">&gt;</button>
+        </div>
+      </div>
+
+      <div id="kalenderView" class="sipakar-card p-4">
+        <div class="grid grid-cols-7 gap-2 text-center text-[11px] font-semibold text-navy-900 pb-2 border-b border-slate-100">
+          <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+        </div>
+        <div id="kalenderGrid" class="grid grid-cols-7 gap-2 pt-2 text-xs"></div>
+      </div>
+
+      <div id="tabelView" class="hidden sipakar-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Tanggal &amp; Waktu</th>
+                <th class="py-3 px-4 font-semibold">Nama Kegiatan</th>
+                <th class="py-3 px-4 font-semibold">Tempat</th>
+                <th class="py-3 px-4 font-semibold">Unit Terkait</th>
+              </tr>
+            </thead>
+            <tbody id="agendaTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    const agendas = [
+      { tanggal: '2026-12-09', waktu: '09:00 WIB', nama: 'Rakor Pendampingan Koperasi & UMKM', tempat: 'Aula Setda Karanganyar', unit: 'Bidang Koperasi' },
+      { tanggal: '2026-12-15', waktu: '13:00 WIB', nama: 'Monitoring Layanan Energi & Transmigrasi', tempat: 'Kecamatan Tawangmangu', unit: 'Bidang UKT ESDM' }
+    ];
+
+    let viewDate = new Date(2026, 11, 1);
+    const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    function renderAgenda() {
+      const y = viewDate.getFullYear();
+      const m = viewDate.getMonth();
+      document.getElementById('bulanLabel').textContent = `${namaBulan[m]} ${y}`;
+
+      const firstDay = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      let cells = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        cells += `<div class="min-h-24 rounded-xl bg-slate-50/60 border border-slate-100 p-1.5"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const items = agendas.filter((a) => a.tanggal === iso);
+        cells += `
+          <div class="min-h-24 rounded-xl border border-slate-200/80 bg-white p-1.5 flex flex-col gap-1">
+            <span class="text-[11px] font-semibold text-navy-900">${d}</span>
+            ${items.map((ev) => `<div class="px-1.5 py-1 rounded-lg bg-navy-900 text-white text-[10px] leading-tight truncate" title="${ev.nama}">${ev.waktu} ${ev.nama}</div>`).join('')}
+          </div>
+        `;
+      }
+
+      document.getElementById('kalenderGrid').innerHTML = cells;
+      document.getElementById('agendaTableBody').innerHTML = agendas.map((a) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-semibold text-navy-900 whitespace-nowrap">${a.tanggal} • ${a.waktu}</td>
+          <td class="py-3 px-4 text-slate-800">${a.nama}</td>
+          <td class="py-3 px-4 text-slate-600">${a.tempat}</td>
+          <td class="py-3 px-4 text-slate-600">${a.unit}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+      renderAgenda();
+    });
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+      renderAgenda();
+    });
+    document.getElementById('btnModeKalender').addEventListener('click', () => {
+      document.getElementById('kalenderView').classList.remove('hidden');
+      document.getElementById('tabelView').classList.add('hidden');
+      document.getElementById('btnModeKalender').className = 'px-4 py-1.5 rounded-lg font-semibold bg-navy-900 text-white cursor-pointer';
+      document.getElementById('btnModeTabel').className = 'px-4 py-1.5 rounded-lg font-medium text-slate-600 cursor-pointer';
+    });
+    document.getElementById('btnModeTabel').addEventListener('click', () => {
+      document.getElementById('tabelView').classList.remove('hidden');
+      document.getElementById('kalenderView').classList.add('hidden');
+      document.getElementById('btnModeTabel').className = 'px-4 py-1.5 rounded-lg font-semibold bg-navy-900 text-white cursor-pointer';
+      document.getElementById('btnModeKalender').className = 'px-4 py-1.5 rounded-lg font-medium text-slate-600 cursor-pointer';
+    });
+
+    renderAgenda();
+  </script>
+</body>
+</html>

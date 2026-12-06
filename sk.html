@@ -29,7 +29,7 @@
   <script>
     const user = SIPAKAR_LAYOUT.init('sk', 'Dokumen Surat Keputusan (SK)');
     const main = document.getElementById('sipakarMainContent');
-    const isSuperAdmin = String(user.role || '').trim() === 'SuperAdmin';
+    const canUploadSk = SIPAKAR_LAYOUT.hasFullAccess(user);
 
     main.innerHTML = `
       <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">

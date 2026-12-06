@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Progress Pekerjaan — SIPAKAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sipakar.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const user = SIPAKAR_LAYOUT.init('progress', 'Progress Pekerjaan & Tindak Lanjut');
+    const main = document.getElementById('sipakarMainContent');
+
+    main.innerHTML = `
+      <div class="sipakar-card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-navy-100 text-navy-900">
+            ${user.role === 'Pegawai' ? 'Workspace Pegawai' : 'Monitoring Progres'}
+          </span>
+          <h3 class="text-sm font-semibold text-navy-900 mt-1.5">Daftar Tugas Disposisi &amp; Update Progres</h3>
+          <p class="text-xs text-slate-500">Perbarui persentase penyelesaian, uraian progres, dan bukti dukung.</p>
+        </div>
+      </div>
+
+      <div id="tugasGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <div id="prgModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-base font-semibold text-navy-900">Update Progres Tugas</h3>
+            <button id="btnTutupPrg" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+          </div>
+          <form id="formPrg" class="mt-4 space-y-3 text-xs">
+            <p id="prgJudulTugas" class="font-semibold text-navy-900 bg-navy-50 p-3 rounded-xl"></p>
+            <div>
+              <label class="block font-medium mb-1">Persentase Penyelesaian (0 - 100%)</label>
+              <input type="number" name="persentase" min="0" max="100" value="75" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Uraian Progres</label>
+              <textarea name="uraian" rows="3" required placeholder="Ringkasan tindak lanjut pekerjaan..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Bukti Dukung (PDF / Gambar)</label>
+              <input type="file" name="bukti" accept=".pdf,image/*" class="w-full text-[11px]" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium cursor-pointer">
+              Simpan Progres
+            </button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    const tugasList = [
+      { id: 'DSP-002', judul: 'Rekap Data Koperasi Binaan Karanganyar', batas: '2026-12-09', persen: 50, uraian: 'Data koperasi aktif tahap verifikasi kecamatan.' },
+      { id: 'DSP-005', judul: 'Penyusunan Bahan Koordinasi Usaha Mikro', batas: '2026-12-11', persen: 25, uraian: 'Pengumpulan data pelaku usaha mikro.' }
+    ];
+
+    let selectedTugas = null;
+    const prgModal = document.getElementById('prgModal');
+
+    function renderTugas() {
+      document.getElementById('tugasGrid').innerHTML = tugasList.map((t, idx) => `
+        <div class="sipakar-card p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-navy-800">${t.id}</span>
+            <span class="text-[11px] text-slate-500">Batas: ${t.batas}</span>
+          </div>
+          <h4 class="text-sm font-semibold text-navy-900">${t.judul}</h4>
+          <p class="text-xs text-slate-600">${t.uraian}</p>
+          <div>
+            <div class="flex justify-between text-[11px] font-medium mb-1">
+              <span>Progres</span>
+              <span>${t.persen}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-navy-100 overflow-hidden">
+              <div class="h-full bg-navy-900 rounded-full" style="width:${t.persen}%"></div>
+            </div>
+          </div>
+          <button type="button" data-idx="${idx}" class="btn-update-prg w-full py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
+            Update Progres
+          </button>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.btn-update-prg').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedTugas = tugasList[Number(btn.dataset.idx)];
+          document.getElementById('prgJudulTugas').textContent = `${selectedTugas.id} —${selectedTugas.judul}`;
+          prgModal.classList.remove('hidden');
+          prgModal.classList.add('flex');
+        });
+      });
+    }
+
+    document.getElementById('btnTutupPrg').addEventListener('click', () => {
+      prgModal.classList.add('hidden');
+      prgModal.classList.remove('flex');
+    });
+
+    document.getElementById('formPrg').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!selectedTugas) return;
+      const fd = Object.fromEntries(new FormData(e.target).entries());
+      selectedTugas.persen = Math.max(0, Math.min(100, Number(fd.persentase || 0)));
+      selectedTugas.uraian = fd.uraian;
+      renderTugas();
+      prgModal.classList.add('hidden');
+      prgModal.classList.remove('flex');
+      e.target.reset();
+    });
+
+    renderTugas();
+  </script>
+</body>
+</html>

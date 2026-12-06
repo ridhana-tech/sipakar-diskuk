@@ -8,11 +8,15 @@ const SIPAKAR_LAYOUT = {
     return JSON.parse(raw);
   },
 
+  hasFullAccess(user) {
+    const role = String((user && user.role) || '').trim();
+    return role === 'SuperAdmin' || role === 'Resepsionis';
+  },
+
   init(activePage, pageTitle) {
     const user = this.getSession();
     if (!user) return null;
 
-    // Jika role Nama Pegawai membuka dashboard.html pada kunjungan awal, arahkan ke progress.html
     if (activePage === 'dashboard' && user.role === 'Pegawai' && user.initialTab === 'tugas_saya') {
       user.initialTab = 'opened';
       sessionStorage.setItem('sipakar_session', JSON.stringify(user));
@@ -20,17 +24,50 @@ const SIPAKAR_LAYOUT = {
       return null;
     }
 
-    const menus = [
-      { key: 'dashboard', label: 'Dashboard', href: 'dashboard.html' },
-      { key: 'persuratan', label: 'Persuratan', href: 'persuratan.html' },
-      { key: 'disposisi', label: 'Disposisi Surat', href: 'disposisi.html' },
-      { key: 'progress', label: 'Progress Pekerjaan', href: 'progress.html' },
-      { key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html' }
+    const currentFile = (window.location.pathname.split('/').pop() || '').toLowerCase();
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeSubTab = (urlParams.get('tab') || '').toLowerCase();
+
+    const fullAccessMenus = [
+      { type: 'item', key: 'beranda', label: 'Beranda', href: 'dashboard.html', match: () => currentFile === 'dashboard.html' },
+      { type: 'divider' },
+      {
+        type: 'item',
+        key: 'naskah_masuk',
+        label: 'Naskah Masuk',
+        href: 'naskah-masuk.html',
+        match: () => currentFile === 'naskah-masuk.html' && activeSubTab !== 'keluar'
+      },
+      {
+        type: 'item',
+        key: 'naskah_keluar',
+        label: 'Naskah Keluar',
+        href: 'naskah-keluar.html',
+        match: () => currentFile === 'naskah-keluar.html' && activeSubTab === 'keluar'
+      },
+      { type: 'item', key: 'disposisi', label: 'Disposisi', href: 'disposisi.html', match: () => currentFile === 'disposisi.html' },
+      { type: 'divider' },
+      { type: 'item', key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html', match: () => currentFile === 'agenda.html' },
+      { type: 'item', key: 'sk', label: 'Daftar SK', href: 'sk.html', match: () => currentFile === 'sk.html' }
     ];
 
-    const navHtml = menus.map((m) => {
-      const active = m.key === activePage;
-      const cls = active
+    const defaultMenus = [
+      { type: 'item', key: 'dashboard', label: 'Beranda', href: 'dashboard.html', match: () => activePage === 'dashboard' },
+      { type: 'item', key: 'persuratan', label: 'Persuratan', href: 'persuratan.html', match: () => activePage === 'persuratan' },
+      { type: 'item', key: 'disposisi', label: 'Disposisi', href: 'disposisi.html', match: () => activePage === 'disposisi' },
+      { type: 'item', key: 'progress', label: 'Progress Pekerjaan', href: 'progress.html', match: () => activePage === 'progress' },
+      { type: 'item', key: 'agenda', label: 'Rekap Agenda', href: 'agenda.html', match: () => activePage === 'agenda' },
+      { type: 'item', key: 'sk', label: 'Daftar SK', href: 'sk.html', match: () => activePage === 'sk' }
+    ];
+
+    const menuList = this.hasFullAccess(user) ? fullAccessMenus : defaultMenus;
+
+    const navHtml = menuList.map((m) => {
+      if (m.type === 'divider') {
+        return `<hr class="my-2.5 border-navy-800" />`;
+      }
+      const isActive = typeof m.match === 'function' ? m.match() : m.key === activePage;
+      const cls = isActive
         ? 'flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-navy-800 text-white font-medium text-sm'
         : 'flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800/70 hover:text-white text-sm transition';
       return `<a href="${m.href}" class="${cls}"><span>${m.label}</span></a>`;
@@ -39,7 +76,7 @@ const SIPAKAR_LAYOUT = {
     const isConnected = typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected();
     const badgeHtml = isConnected
       ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">DB_SIPAKAR_DISKUK Terhubung</span>`
-      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-100 text-navy-900">Mode Lokal</span>`;
+      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-100 text-navy-900">Mode Tampilan</span>`;
 
     document.body.className = 'font-poppins bg-navy-50 text-slate-800 antialiased';
     document.body.innerHTML = `

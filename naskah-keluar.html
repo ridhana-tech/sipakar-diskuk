@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naskah Keluar — SIPAKAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sipakar.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const user = SIPAKAR_LAYOUT.init('naskah_keluar', 'Naskah Keluar');
+    const main = document.getElementById('sipakarMainContent');
+
+    main.innerHTML = `
+      <div class="sipakar-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <input
+            type="text"
+            id="cariKeluar"
+            placeholder="Cari nomor surat, tujuan, perihal..."
+            class="flex-1 sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-navy-800"
+          />
+          <select id="filterUnitKeluar" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+            <option value="">Semua Unit</option>
+            ${(window.APP_CONFIG.UNIT_KERJA || ['Sekretariat', 'Sub Bagian Umum', 'Bidang Koperasi', 'Bidang UKT ESDM']).map((u) => `<option>${u}</option>`).join('')}
+          </select>
+        </div>
+        <button id="btnBukaKeluar" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium cursor-pointer">
+          + Input Naskah Keluar
+        </button>
+      </div>
+
+      <div class="sipakar-card overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">No. Surat &amp; Tanggal</th>
+                <th class="py-3 px-4 font-semibold">Tujuan Surat</th>
+                <th class="py-3 px-4 font-semibold">Perihal</th>
+                <th class="py-3 px-4 font-semibold">Unit Pengolah &amp; Berkas</th>
+              </tr>
+            </thead>
+            <tbody id="bodyKeluar" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="modalKeluar" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-base font-semibold text-navy-900">Input Naskah Keluar</h3>
+            <button id="btnTutupKeluar" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+          </div>
+          <form id="formKeluar" class="mt-4 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-medium mb-1">Nomor Surat Keluar</label>
+                <input name="no_surat" required placeholder="Contoh: 500.2/190/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-medium mb-1">Tanggal Surat</label>
+                <input type="date" name="tgl_surat" value="${new Date().toISOString().slice(0, 10)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Tujuan Surat</label>
+              <input name="tujuan" required placeholder="Instansi / penerima surat" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Perihal</label>
+              <textarea name="perihal" rows="2" required placeholder="Ringkasan perihal surat keluar" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Unit Pengolah</label>
+              <select name="unit_pengolah" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                ${(window.APP_CONFIG.UNIT_KERJA || ['Sekretariat', 'Sub Bagian Umum', 'Bidang Koperasi', 'Bidang UKT ESDM']).map((u) => `<option>${u}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium mb-1">Unggah Berkas (PDF / Gambar)</label>
+              <input type="file" name="berkas" accept=".pdf,image/*" class="w-full text-[11px]" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium cursor-pointer">
+              Simpan Naskah Keluar
+            </button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    const keluarState = {
+      search: '',
+      unit: '',
+      items: []
+    };
+
+    function renderKeluar() {
+      const q = keluarState.search.trim().toLowerCase();
+      const rows = keluarState.items.filter((s) => {
+        const matchUnit = !keluarState.unit || s.unit_pengolah === keluarState.unit;
+        const matchQ = !q || [s.no_surat, s.tujuan, s.perihal, s.unit_pengolah].some((v) =>
+          String(v || '').toLowerCase().includes(q)
+        );
+        return matchUnit && matchQ;
+      });
+
+      const tbody = document.getElementById('bodyKeluar');
+      tbody.innerHTML = rows.length ? rows.map((s) => `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4">
+            <div class="font-semibold text-navy-900">${s.no_surat || '-'}</div>
+            <div class="text-[11px] text-slate-500">${s.tgl_surat || '-'}</div>
+          </td>
+          <td class="py-3 px-4 text-slate-700">${s.tujuan || '-'}</td>
+          <td class="py-3 px-4 text-slate-800">${s.perihal || '-'}</td>
+          <td class="py-3 px-4 space-y-1">
+            <div class="text-[11px] font-medium text-slate-600">${s.unit_pengolah || '-'}</div>
+            ${s.file_url
+              ? `<a href="${s.file_url}" target="_blank" rel="noopener noreferrer" class="text-navy-700 underline text-[11px] font-medium">Lihat Berkas</a>`
+              : `<span class="text-slate-400 text-[11px]">Tanpa berkas</span>`}
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" class="py-6 px-4 text-center text-slate-400">Belum ada data naskah keluar.</td></tr>`;
+    }
+
+    document.getElementById('cariKeluar').addEventListener('input', (e) => {
+      keluarState.search = e.target.value;
+      renderKeluar();
+    });
+
+    document.getElementById('filterUnitKeluar').addEventListener('change', (e) => {
+      keluarState.unit = e.target.value;
+      renderKeluar();
+    });
+
+    const modalKeluar = document.getElementById('modalKeluar');
+    const formKeluar = document.getElementById('formKeluar');
+
+    document.getElementById('btnBukaKeluar').addEventListener('click', () => {
+      modalKeluar.classList.remove('hidden');
+      modalKeluar.classList.add('flex');
+    });
+
+    document.getElementById('btnTutupKeluar').addEventListener('click', () => {
+      modalKeluar.classList.add('hidden');
+      modalKeluar.classList.remove('flex');
+    });
+
+    formKeluar.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(formKeluar).entries());
+      const fileInput = formKeluar.querySelector('input[type="file"]');
+      const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+      const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+
+      let saved = {
+        id_surat: 'SK-' + Date.now(),
+        no_surat: data.no_surat,
+        tgl_surat: data.tgl_surat,
+        tujuan: data.tujuan,
+        perihal: data.perihal,
+        unit_pengolah: data.unit_pengolah,
+        file_url: '',
+        status: 'Terkirim'
+      };
+
+      if (SIPAKAR_API.isConnected()) {
+        const res = await SIPAKAR_API.post({
+          action: 'addNaskahKeluar',
+          ...data,
+          pembuat_nip: user.nip,
+          fileBase64,
+          fileName: file ? file.name : '',
+          mimeType: file ? file.type : ''
+        });
+        if (res.status === 'success' && res.item) saved = res.item;
+      }
+
+      keluarState.items.unshift(saved);
+      renderKeluar();
+      modalKeluar.classList.add('hidden');
+      modalKeluar.classList.remove('flex');
+      formKeluar.reset();
+    });
+
+    (async () => {
+      if (SIPAKAR_API.isConnected()) {
+        try {
+          const res = await SIPAKAR_API.get({ action: 'initData' });
+          if (res.status === 'success' && res.data && Array.isArray(res.data.naskahKeluar)) {
+            keluarState.items = res.data.naskahKeluar;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      renderKeluar();
+    })();
+  </script>
+</body>
+</html>
