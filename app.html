@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SIPAKAR — Persuratan | Dinas Koperasi, Usaha Kecil, Transmigrasi, Energi Dan Sumber Daya Mineral Kabupaten Karanganyar</title>
+  <title>SIPAKAR — Persuratan &amp; Disposisi | Dinas Koperasi, Usaha Kecil, Transmigrasi, Energi Dan Sumber Daya Mineral Kabupaten Karanganyar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -42,10 +42,13 @@
       <nav class="flex-1 px-3 py-4 space-y-1 text-sm">
         <button data-view="persuratan" class="menu-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-navy-800 text-white font-medium text-left cursor-pointer">
           <span>Persuratan</span>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-navy-700 text-sky-200">Aktif</span>
+        </button>
+        <button data-view="disposisi" class="menu-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800/70 hover:text-white text-left transition cursor-pointer">
+          <span>Disposisi Surat</span>
+          <span id="badgeDisposisiCount" class="text-[10px] px-2 py-0.5 rounded-full bg-navy-700 text-sky-200">0</span>
         </button>
         <button data-view="info_alur" class="menu-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800/70 hover:text-white text-left transition cursor-pointer">
-          <span>Alur &amp; Fitur Berikutnya</span>
+          <span>Alur &amp; Tahap Berikutnya</span>
         </button>
       </nav>
 
@@ -68,22 +71,17 @@
           <button id="btnToggleSidebar" class="lg:hidden px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-navy-900">
             Menu
           </button>
-          <div class="truncate">
-            <h2 id="headerTitle" class="text-sm lg:text-base font-semibold text-navy-900 truncate">Persuratan (Naskah Masuk &amp; Naskah Keluar)</h2>
-          </div>
+          <h2 id="headerTitle" class="text-sm lg:text-base font-semibold text-navy-900 truncate">Persuratan (Naskah Masuk &amp; Naskah Keluar)</h2>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span id="connBadge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-100 text-navy-900">
-            Mode Lokal
-          </span>
-        </div>
+        <span id="connBadge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-navy-100 text-navy-900 shrink-0">
+          Mode Lokal
+        </span>
       </header>
 
       <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
 
-        <!-- VIEW PERSURATAN -->
+        <!-- VIEW 1: PERSURATAN -->
         <section id="view-persuratan" class="space-y-5">
-          <!-- Ringkasan Singkat -->
           <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200/80">
               <p class="text-xs text-slate-500">Total Naskah Masuk</p>
@@ -99,7 +97,6 @@
             </div>
           </div>
 
-          <!-- Banner Notifikasi WA Siap Kirim Setelah Input Naskah Masuk -->
           <div id="waAlertBox" class="hidden bg-navy-900 text-white p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4">
             <div class="text-xs space-y-0.5">
               <p class="font-semibold text-sky-200">Naskah Masuk Tersimpan — Siap Dikirim ke WA Kepala Dinas</p>
@@ -115,7 +112,6 @@
             </div>
           </div>
 
-          <!-- Toolbar Sub-tab & Tombol Tambah -->
           <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200/80">
             <div class="inline-flex rounded-xl bg-navy-50 p-1">
               <button id="tabMasuk" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white transition cursor-pointer">
@@ -139,7 +135,6 @@
             </div>
           </div>
 
-          <!-- Tabel Persuratan -->
           <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
@@ -150,11 +145,51 @@
           </div>
         </section>
 
-        <!-- VIEW INFO TAHAPAN BERIKUTNYA -->
+        <!-- VIEW 2: DISPOSISI SURAT BERJENJANG -->
+        <section id="view-disposisi" class="hidden space-y-5">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-semibold text-navy-900">Disposisi Surat Berjenjang</h3>
+              <p class="text-xs text-slate-500">
+                Alur: Kepala Dinas &rarr; Sekretaris Dinas &rarr; Kabid Koperasi / Kabid UKT ESDM / Kasubbag Umum &rarr; Staf
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <select id="filterStatusDisposisi" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                <option value="">Semua Status</option>
+                <option value="Belum Mulai">Belum Mulai</option>
+                <option value="Dalam Proses">Dalam Proses</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+              <button id="btnTambahDisposisi" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium transition cursor-pointer">
+                + Buat / Teruskan Disposisi
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
+                  <tr>
+                    <th class="py-3 px-4 font-semibold">ID &amp; Surat Rujukan</th>
+                    <th class="py-3 px-4 font-semibold">Dari &rarr; Tujuan Disposisi</th>
+                    <th class="py-3 px-4 font-semibold">Instruksi &amp; Catatan</th>
+                    <th class="py-3 px-4 font-semibold">Batas Waktu</th>
+                    <th class="py-3 px-4 font-semibold">Status &amp; Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="disposisiBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: INFO ALUR -->
         <section id="view-info_alur" class="hidden bg-white p-6 rounded-2xl border border-slate-200/80 space-y-3 text-xs">
-          <h3 class="text-sm font-semibold text-navy-900">Tahapan Pengembangan SIPAKAR</h3>
+          <h3 class="text-sm font-semibold text-navy-900">Status Fitur SIPAKAR</h3>
           <p class="text-slate-600 leading-relaxed">
-            Fitur 1 (Login &amp; Routing Otomatis Peran) dan Fitur 2 (Persuratan Naskah Masuk + WA Direct Link ke Kepala Dinas + Naskah Keluar) telah aktif. Berikutnya kita dapat menambahkan Fitur 3 (Disposisi Berjenjang: Kepala Dinas &rarr; Sekretaris Dinas &rarr; Kabid Koperasi / Kabid UKT ESDM / Kasubbag Umum &rarr; Staf), Fitur 4 (Workspace Update Progress Staf), dan Fitur 5 (Rekap Agenda Kegiatan mode Google Calendar).
+            Fitur 1 (Login otomatis peran), Fitur 2 (Persuratan Naskah Masuk + WA Kadis via wa.me + Naskah Keluar), dan Fitur 3 (Disposisi Surat Berjenjang) sudah tersedia. Berikutnya kita dapat menambahkan Fitur 4 (Tampilan Khusus Staf saat Login &amp; Update Progress Pekerjaan) dan Fitur 5 (Rekap Agenda Kegiatan mode Google Calendar).
           </p>
         </section>
 
@@ -162,15 +197,14 @@
     </div>
   </div>
 
-  <!-- Modal Input Naskah Masuk / Keluar -->
-  <div id="suratModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+  <!-- Modal Generik -->
+  <div id="appModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h3 id="suratModalTitle" class="text-base font-semibold text-navy-900">Input Naskah</h3>
-        <button id="btnCloseSuratModal" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+        <h3 id="modalTitle" class="text-base font-semibold text-navy-900">Form</h3>
+        <button id="btnCloseModal" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
       </div>
-
-      <form id="suratForm" class="mt-4 space-y-3 text-xs"></form>
+      <form id="modalForm" class="mt-4 space-y-3 text-xs"></form>
     </div>
   </div>
 
@@ -192,12 +226,23 @@
       badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800';
     }
 
-    const suratState = {
-      activeSubTab: 'masuk',
-      search: '',
+    const appState = {
+      activeView: 'persuratan',
+      suratSubTab: 'masuk',
+      searchSurat: '',
+      filterStatusDsp: '',
       kadisWa: sessionUser.role === 'Kepala Dinas' && sessionUser.no_wa ? sessionUser.no_wa : '6281200000001',
       kadisNama: 'Kepala Dinas',
       lastSavedMasuk: null,
+      pegawaiList: [
+        { nip: '197502022000031002', nama_pegawai: 'Sekretaris Dinas', role: 'Sekretaris Dinas', unit_kerja: 'Sekretariat' },
+        { nip: '198003032005011003', nama_pegawai: 'Kabid Koperasi', role: 'Kepala Bidang Koperasi', unit_kerja: 'Bidang Koperasi' },
+        { nip: '198104042006041004', nama_pegawai: 'Kabid UKT ESDM', role: 'Kepala Bidang UKT ESDM', unit_kerja: 'Bidang UKT ESDM' },
+        { nip: '198305052009011005', nama_pegawai: 'Kasubbag Umum', role: 'Kepala Sub Bagian Umum', unit_kerja: 'Sub Bagian Umum' },
+        { nip: '199407072020121007', nama_pegawai: 'Staf Koperasi 1', role: 'Nama Pegawai', unit_kerja: 'Bidang Koperasi' },
+        { nip: '199508082021032008', nama_pegawai: 'Staf UKT ESDM 1', role: 'Nama Pegawai', unit_kerja: 'Bidang UKT ESDM' },
+        { nip: '199609092022011009', nama_pegawai: 'Staf Umum 1', role: 'Nama Pegawai', unit_kerja: 'Sub Bagian Umum' }
+      ],
       naskahMasuk: [
         {
           id_surat: 'SM-20261206-001',
@@ -224,29 +269,48 @@
           file_url: 'https://drive.google.com',
           status: 'Terkirim'
         }
+      ],
+      disposisi: [
+        {
+          id_disposisi: 'DSP-20261206-001',
+          id_surat: 'SM-20261206-001',
+          id_disposisi_induk: '',
+          dari_nip: '197001011995031001',
+          dari_role: 'Kepala Dinas',
+          kepada_nip: '',
+          kepada_role: 'Sekretaris Dinas',
+          kepada_unit: 'Sekretariat',
+          instruksi: 'Tindak Lanjuti & Koordinasikan',
+          catatan: 'Mohon dipelajari dan diteruskan ke bidang terkait.',
+          batas_waktu: '2026-12-10',
+          tgl_disposisi: '2026-12-06',
+          status_progres: 'Belum Mulai (0%)'
+        }
       ]
     };
 
+    function getSuratLabel(idSurat) {
+      const found = appState.naskahMasuk.find((s) => s.id_surat === idSurat);
+      return found ? `${found.no_surat} — ${found.perihal}` : (idSurat || '-');
+    }
+
     function renderWaHeader() {
-      const normalized = SIPAKAR_API.normalizeWa(suratState.kadisWa);
+      const normalized = SIPAKAR_API.normalizeWa(appState.kadisWa);
       document.getElementById('kadisWaLabel').textContent = normalized
-        ? `+${normalized} (${suratState.kadisNama})`
+        ? `+${normalized} (${appState.kadisNama})`
         : 'Belum diatur di Users_Pegawai';
     }
 
     function showWaBanner(surat) {
-      suratState.lastSavedMasuk = surat;
-      const box = document.getElementById('waAlertBox');
-      const detail = document.getElementById('waAlertDetail');
-      const link = document.getElementById('waDirectLink');
-
-      detail.textContent = `Agenda ${surat.no_agenda} • No. Surat ${surat.no_surat} • ${surat.perihal}`;
-      link.href = SIPAKAR_API.buildKadisWaUrl(suratState.kadisWa, surat);
-      box.classList.remove('hidden');
+      appState.lastSavedMasuk = surat;
+      document.getElementById('waAlertDetail').textContent =
+        `Agenda ${surat.no_agenda} • No. Surat ${surat.no_surat} • ${surat.perihal}`;
+      document.getElementById('waDirectLink').href = SIPAKAR_API.buildKadisWaUrl(appState.kadisWa, surat);
+      document.getElementById('waAlertBox').classList.remove('hidden');
     }
 
     document.getElementById('btnMarkWaDone').addEventListener('click', async () => {
-      const item = suratState.lastSavedMasuk;
+      const item = appState.lastSavedMasuk;
       if (!item) return;
       item.status_wa = 'Terkirim';
       if (SIPAKAR_API.isConnected()) {
@@ -258,28 +322,29 @@
 
     function renderPersuratan() {
       renderWaHeader();
-      document.getElementById('countMasuk').textContent = suratState.naskahMasuk.length;
-      document.getElementById('countKeluar').textContent = suratState.naskahKeluar.length;
+      document.getElementById('countMasuk').textContent = appState.naskahMasuk.length;
+      document.getElementById('countKeluar').textContent = appState.naskahKeluar.length;
+      document.getElementById('badgeDisposisiCount').textContent = appState.disposisi.length;
 
-      const q = suratState.search.trim().toLowerCase();
+      const q = appState.searchSurat.trim().toLowerCase();
       const head = document.getElementById('suratHead');
       const body = document.getElementById('suratBody');
 
-      if (suratState.activeSubTab === 'masuk') {
+      if (appState.suratSubTab === 'masuk') {
         head.innerHTML = `<tr>
           <th class="py-3 px-4 font-semibold">Agenda &amp; Tgl Terima</th>
           <th class="py-3 px-4 font-semibold">No. Surat &amp; Asal</th>
           <th class="py-3 px-4 font-semibold">Perihal</th>
           <th class="py-3 px-4 font-semibold">Sifat</th>
-          <th class="py-3 px-4 font-semibold">Status &amp; WA Kadis</th>
+          <th class="py-3 px-4 font-semibold">Status &amp; Aksi</th>
         </tr>`;
 
-        const rows = suratState.naskahMasuk.filter((s) =>
+        const rows = appState.naskahMasuk.filter((s) =>
           !q || [s.no_agenda, s.no_surat, s.asal_surat, s.perihal].some((v) => String(v || '').toLowerCase().includes(q))
         );
 
         body.innerHTML = rows.length ? rows.map((s) => {
-          const waUrl = SIPAKAR_API.buildKadisWaUrl(suratState.kadisWa, s);
+          const waUrl = SIPAKAR_API.buildKadisWaUrl(appState.kadisWa, s);
           const berkasLink = s.file_url
             ? `<a href="${s.file_url}" target="_blank" rel="noopener noreferrer" class="text-navy-700 underline font-medium">Lihat Berkas</a>`
             : `<span class="text-slate-400">Tanpa berkas</span>`;
@@ -304,8 +369,11 @@
               <div class="text-[11px] font-medium text-slate-700">${s.status_disposisi || 'Menunggu Disposisi'}</div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <a href="${waUrl}" target="_blank" rel="noopener noreferrer" data-wa-id="${s.id_surat}" class="btn-kirim-wa px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-medium inline-block">
-                  Kirim WA Kadis
+                  WA Kadis
                 </a>
+                <button type="button" data-surat-id="${s.id_surat}" class="btn-dsp-surat px-2.5 py-1 rounded-lg border border-navy-800 text-navy-900 hover:bg-navy-50 text-[11px] font-medium cursor-pointer">
+                  Disposisikan
+                </button>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-medium ${s.status_wa === 'Terkirim' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                   WA: ${s.status_wa || 'Belum Dikirim'}
                 </span>
@@ -317,7 +385,7 @@
         document.querySelectorAll('.btn-kirim-wa').forEach((a) => {
           a.addEventListener('click', async () => {
             const idSurat = a.dataset.waId;
-            const target = suratState.naskahMasuk.find((x) => x.id_surat === idSurat);
+            const target = appState.naskahMasuk.find((x) => x.id_surat === idSurat);
             if (target) {
               target.status_wa = 'Terkirim';
               if (SIPAKAR_API.isConnected()) {
@@ -326,6 +394,10 @@
               setTimeout(renderPersuratan, 300);
             }
           });
+        });
+
+        document.querySelectorAll('.btn-dsp-surat').forEach((btn) => {
+          btn.addEventListener('click', () => openDisposisiModal({ id_surat: btn.dataset.suratId }));
         });
       } else {
         head.innerHTML = `<tr>
@@ -336,7 +408,7 @@
           <th class="py-3 px-4 font-semibold">Unit Pengolah</th>
         </tr>`;
 
-        const rows = suratState.naskahKeluar.filter((s) =>
+        const rows = appState.naskahKeluar.filter((s) =>
           !q || [s.no_surat, s.tujuan, s.perihal, s.unit_pengolah].some((v) => String(v || '').toLowerCase().includes(q))
         );
 
@@ -355,39 +427,103 @@
       }
     }
 
-    // Sub-tab & Pencarian
+    function renderDisposisi() {
+      document.getElementById('badgeDisposisiCount').textContent = appState.disposisi.length;
+      const statusFilter = document.getElementById('filterStatusDisposisi').value;
+      const rows = appState.disposisi.filter((d) =>
+        !statusFilter || String(d.status_progres || '').toLowerCase().includes(statusFilter.toLowerCase())
+      );
+
+      const body = document.getElementById('disposisiBody');
+      body.innerHTML = rows.length ? rows.map((d) => {
+        const penerimaLabel = d.kepada_nip
+          ? `${d.kepada_nama || d.kepada_nip} (${d.kepada_role || 'Staf'})`
+          : `${d.kepada_role || '-'} — ${d.kepada_unit || '-'}`;
+
+        return `<tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4">
+            <div class="font-semibold text-navy-900">${d.id_disposisi}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${getSuratLabel(d.id_surat)}</div>
+            ${d.id_disposisi_induk ? `<div class="text-[10px] text-navy-700 mt-0.5">Lanjutan dari: ${d.id_disposisi_induk}</div>` : ''}
+          </td>
+          <td class="py-3 px-4">
+            <div class="text-[11px] text-slate-500">Dari: <span class="font-medium text-slate-700">${d.dari_role || '-'}</span></div>
+            <div class="text-xs font-semibold text-navy-900 mt-0.5">&rarr; ${penerimaLabel}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-medium text-navy-800">${d.instruksi}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${d.catatan || '-'}</div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="font-medium text-slate-800">${d.batas_waktu || '-'}</div>
+            <div class="text-[10px] text-slate-400">Tgl: ${d.tgl_disposisi || '-'}</div>
+          </td>
+          <td class="py-3 px-4 space-y-1.5">
+            <span class="inline-block px-2 py-0.5 rounded-full bg-navy-100 text-navy-900 font-medium">${d.status_progres || 'Belum Mulai (0%)'}</span>
+            <div>
+              <button type="button" data-dsp-id="${d.id_disposisi}" data-surat-id="${d.id_surat}" class="btn-teruskan-dsp px-2.5 py-1 rounded-lg border border-navy-800 text-navy-900 hover:bg-navy-50 text-[11px] font-medium cursor-pointer">
+                Teruskan
+              </button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="5" class="py-6 px-4 text-center text-slate-400">Belum ada data disposisi.</td></tr>`;
+
+      document.querySelectorAll('.btn-teruskan-dsp').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          openDisposisiModal({
+            id_surat: btn.dataset.suratId,
+            id_disposisi_induk: btn.dataset.dspId
+          });
+        });
+      });
+    }
+
+    document.getElementById('filterStatusDisposisi').addEventListener('change', renderDisposisi);
+
+    // Sub-tab Persuratan
     const tabMasukBtn = document.getElementById('tabMasuk');
     const tabKeluarBtn = document.getElementById('tabKeluar');
 
     tabMasukBtn.addEventListener('click', () => {
-      suratState.activeSubTab = 'masuk';
+      appState.suratSubTab = 'masuk';
       tabMasukBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white transition cursor-pointer';
       tabKeluarBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-navy-900 transition cursor-pointer';
       renderPersuratan();
     });
 
     tabKeluarBtn.addEventListener('click', () => {
-      suratState.activeSubTab = 'keluar';
+      appState.suratSubTab = 'keluar';
       tabKeluarBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-semibold bg-navy-900 text-white transition cursor-pointer';
       tabMasukBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-navy-900 transition cursor-pointer';
       renderPersuratan();
     });
 
     document.getElementById('searchSurat').addEventListener('input', (e) => {
-      suratState.search = e.target.value;
+      appState.searchSurat = e.target.value;
       renderPersuratan();
     });
 
-    // Modal Input Naskah Masuk / Keluar
-    const suratModal = document.getElementById('suratModal');
-    const suratForm = document.getElementById('suratForm');
+    // Modal
+    const appModal = document.getElementById('appModal');
+    const modalForm = document.getElementById('modalForm');
+    let activeFormMode = '';
 
-    document.getElementById('btnTambahSurat').addEventListener('click', () => {
-      const isMasuk = suratState.activeSubTab === 'masuk';
+    function closeModal() {
+      appModal.classList.add('hidden');
+      appModal.classList.remove('flex');
+      modalForm.reset();
+    }
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+
+    function openSuratModal() {
+      activeFormMode = 'surat';
+      const isMasuk = appState.suratSubTab === 'masuk';
       const today = new Date().toISOString().slice(0, 10);
-      document.getElementById('suratModalTitle').textContent = isMasuk ? 'Input Naskah Masuk' : 'Input Naskah Keluar';
+      document.getElementById('modalTitle').textContent = isMasuk ? 'Input Naskah Masuk' : 'Input Naskah Keluar';
 
-      suratForm.innerHTML = isMasuk ? `
+      modalForm.innerHTML = isMasuk ? `
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block font-medium mb-1">Tanggal Terima</label><input type="date" name="tgl_terima" value="${today}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
           <div><label class="block font-medium mb-1">Tanggal Surat</label><input type="date" name="tgl_surat" value="${today}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
@@ -404,7 +540,7 @@
             </select>
           </div>
         </div>
-        <div><label class="block font-medium mb-1">Asal Surat</label><input name="asal_surat" required placeholder="Instansi / pengirim surat" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+        <div><label class="block font-medium mb-1">Asal Surat</label><input name="asal_surat" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
         <div><label class="block font-medium mb-1">Perihal</label><textarea name="perihal" rows="2" required class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea></div>
         <div><label class="block font-medium mb-1">Unggah Berkas (PDF / Gambar)</label><input type="file" name="berkas" accept=".pdf,image/*" class="w-full text-[11px]" /></div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium transition cursor-pointer">
@@ -412,7 +548,7 @@
         </button>
       ` : `
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="block font-medium mb-1">Nomor Surat Keluar</label><input name="no_surat" required placeholder="Contoh: 500.2/201/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
+          <div><label class="block font-medium mb-1">Nomor Surat Keluar</label><input name="no_surat" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
           <div><label class="block font-medium mb-1">Tanggal Surat</label><input type="date" name="tgl_surat" value="${today}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
         </div>
         <div><label class="block font-medium mb-1">Tujuan Surat</label><input name="tujuan" required class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
@@ -429,96 +565,200 @@
         </button>
       `;
 
-      suratModal.classList.remove('hidden');
-      suratModal.classList.add('flex');
-    });
+      appModal.classList.remove('hidden');
+      appModal.classList.add('flex');
+    }
 
-    document.getElementById('btnCloseSuratModal').addEventListener('click', () => {
-      suratModal.classList.add('hidden');
-      suratModal.classList.remove('flex');
-    });
+    function openDisposisiModal(defaults = {}) {
+      activeFormMode = 'disposisi';
+      const isLanjutan = Boolean(defaults.id_disposisi_induk);
+      document.getElementById('modalTitle').textContent = isLanjutan ? 'Teruskan Disposisi Berjenjang' : 'Buat Disposisi Surat';
 
-    suratForm.addEventListener('submit', async (e) => {
+      const tujuanOpsi = [
+        { label: 'Sekretaris Dinas (Sekretariat)', role: 'Sekretaris Dinas', unit: 'Sekretariat', nip: '' },
+        { label: 'Kepala Bidang Koperasi (Bidang Koperasi)', role: 'Kepala Bidang Koperasi', unit: 'Bidang Koperasi', nip: '' },
+        { label: 'Kepala Bidang UKT ESDM (Bidang UKT ESDM)', role: 'Kepala Bidang UKT ESDM', unit: 'Bidang UKT ESDM', nip: '' },
+        { label: 'Kepala Sub Bagian Umum (Sub Bagian Umum)', role: 'Kepala Sub Bagian Umum', unit: 'Sub Bagian Umum', nip: '' },
+        ...appState.pegawaiList
+          .filter((p) => p.role === 'Nama Pegawai')
+          .map((p) => ({
+            label: `Staf: ${p.nama_pegawai} (${p.unit_kerja})`,
+            role: 'Nama Pegawai',
+            unit: p.unit_kerja,
+            nip: p.nip,
+            nama: p.nama_pegawai
+          }))
+      ];
+
+      modalForm.innerHTML = `
+        <input type="hidden" name="id_disposisi_induk" value="${defaults.id_disposisi_induk || ''}" />
+        <div>
+          <label class="block font-medium mb-1">Surat Masuk Rujukan</label>
+          <select name="id_surat" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            ${appState.naskahMasuk.map((s) => `<option value="${s.id_surat}" ${defaults.id_surat === s.id_surat ? 'selected' : ''}>${s.no_agenda} — ${s.no_surat} (${s.perihal})</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Disposisikan Kepada</label>
+          <select name="tujuan_idx" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+            ${tujuanOpsi.map((t, idx) => `<option value="${idx}">${t.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium mb-1">Instruksi</label>
+            <select name="instruksi" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+              <option>Tindak Lanjuti</option>
+              <option>Hadiri &amp; Laporkan</option>
+              <option>Koordinasikan</option>
+              <option>Pelajari &amp; Telaah</option>
+              <option>Arsipkan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-medium mb-1">Batas Waktu</label>
+            <input type="date" name="batas_waktu" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Catatan Arahan</label>
+          <textarea name="catatan" rows="2" placeholder="Arahan tambahan untuk penerima disposisi..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium transition cursor-pointer">
+          Simpan Disposisi
+        </button>
+      `;
+
+      appModal.dataset.tujuanOpsi = JSON.stringify(tujuanOpsi);
+      appModal.classList.remove('hidden');
+      appModal.classList.add('flex');
+    }
+
+    document.getElementById('btnTambahSurat').addEventListener('click', openSuratModal);
+    document.getElementById('btnTambahDisposisi').addEventListener('click', () => openDisposisiModal());
+
+    modalForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const fd = new FormData(suratForm);
+      const fd = new FormData(modalForm);
       const data = Object.fromEntries(fd.entries());
-      const fileInput = suratForm.querySelector('input[type="file"]');
-      const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-      const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+      const today = new Date().toISOString().slice(0, 10);
 
-      if (suratState.activeSubTab === 'masuk') {
-        let savedItem = {
-          id_surat: 'SM-' + Date.now(),
-          no_agenda: `${String(suratState.naskahMasuk.length + 1).padStart(3, '0')}/SM/XII/2026`,
-          tgl_terima: data.tgl_terima,
-          no_surat: data.no_surat,
-          tgl_surat: data.tgl_surat,
-          asal_surat: data.asal_surat,
-          perihal: data.perihal,
-          sifat: data.sifat,
-          file_url: file ? 'https://drive.google.com' : '',
-          status_disposisi: 'Menunggu Disposisi',
-          status_wa: 'Belum Dikirim'
+      if (activeFormMode === 'surat') {
+        const fileInput = modalForm.querySelector('input[type="file"]');
+        const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+        const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+
+        if (appState.suratSubTab === 'masuk') {
+          let savedMasuk = {
+            id_surat: 'SM-' + Date.now(),
+            no_agenda: `${String(appState.naskahMasuk.length + 1).padStart(3, '0')}/SM/XII/2026`,
+            tgl_terima: data.tgl_terima,
+            no_surat: data.no_surat,
+            tgl_surat: data.tgl_surat,
+            asal_surat: data.asal_surat,
+            perihal: data.perihal,
+            sifat: data.sifat,
+            file_url: file ? 'https://drive.google.com' : '',
+            status_disposisi: 'Menunggu Disposisi',
+            status_wa: 'Belum Dikirim'
+          };
+
+          if (SIPAKAR_API.isConnected()) {
+            const res = await SIPAKAR_API.post({
+              action: 'addNaskahMasuk',
+              ...data,
+              diinput_oleh_nip: sessionUser.nip,
+              fileBase64,
+              fileName: file ? file.name : '',
+              mimeType: file ? file.type : ''
+            });
+            if (res.status === 'success' && res.item) savedMasuk = res.item;
+          }
+
+          appState.naskahMasuk.unshift(savedMasuk);
+          showWaBanner(savedMasuk);
+        } else {
+          let savedKeluar = {
+            id_surat: 'SK-' + Date.now(),
+            no_surat: data.no_surat,
+            tgl_surat: data.tgl_surat,
+            tujuan: data.tujuan,
+            perihal: data.perihal,
+            unit_pengolah: data.unit_pengolah,
+            file_url: file ? 'https://drive.google.com' : '',
+            status: 'Terkirim'
+          };
+
+          if (SIPAKAR_API.isConnected()) {
+            const res = await SIPAKAR_API.post({
+              action: 'addNaskahKeluar',
+              ...data,
+              pembuat_nip: sessionUser.nip,
+              fileBase64,
+              fileName: file ? file.name : '',
+              mimeType: file ? file.type : ''
+            });
+            if (res.status === 'success' && res.item) savedKeluar = res.item;
+          }
+
+          appState.naskahKeluar.unshift(savedKeluar);
+        }
+        renderPersuratan();
+      } else if (activeFormMode === 'disposisi') {
+        const opsiList = JSON.parse(appModal.dataset.tujuanOpsi || '[]');
+        const chosen = opsiList[Number(data.tujuan_idx || 0)] || { role: '', unit: '', nip: '', nama: '' };
+
+        let savedDsp = {
+          id_disposisi: 'DSP-' + Date.now().toString().slice(-6),
+          id_surat: data.id_surat,
+          id_disposisi_induk: data.id_disposisi_induk || '',
+          dari_nip: sessionUser.nip,
+          dari_role: sessionUser.role,
+          kepada_nip: chosen.nip || '',
+          kepada_nama: chosen.nama || '',
+          kepada_role: chosen.role || '',
+          kepada_unit: chosen.unit || '',
+          instruksi: data.instruksi,
+          catatan: data.catatan || '',
+          batas_waktu: data.batas_waktu,
+          tgl_disposisi: today,
+          status_progres: 'Belum Mulai (0%)'
         };
 
         if (SIPAKAR_API.isConnected()) {
           const res = await SIPAKAR_API.post({
-            action: 'addNaskahMasuk',
-            ...data,
-            diinput_oleh_nip: sessionUser.nip,
-            fileBase64: fileBase64,
-            fileName: file ? file.name : '',
-            mimeType: file ? file.type : ''
+            action: 'addDisposisi',
+            ...savedDsp
           });
-          if (res.status === 'success' && res.item) savedItem = res.item;
+          if (res.status === 'success' && res.item) {
+            savedDsp = Object.assign(savedDsp, res.item);
+          }
         }
 
-        suratState.naskahMasuk.unshift(savedItem);
-        showWaBanner(savedItem);
-      } else {
-        let savedKeluar = {
-          id_surat: 'SK-' + Date.now(),
-          no_surat: data.no_surat,
-          tgl_surat: data.tgl_surat,
-          tujuan: data.tujuan,
-          perihal: data.perihal,
-          unit_pengolah: data.unit_pengolah,
-          file_url: file ? 'https://drive.google.com' : '',
-          status: 'Terkirim'
-        };
+        appState.disposisi.unshift(savedDsp);
+        const refSurat = appState.naskahMasuk.find((s) => s.id_surat === data.id_surat);
+        if (refSurat) refSurat.status_disposisi = 'Didisposisikan';
 
-        if (SIPAKAR_API.isConnected()) {
-          const res = await SIPAKAR_API.post({
-            action: 'addNaskahKeluar',
-            ...data,
-            pembuat_nip: sessionUser.nip,
-            fileBase64: fileBase64,
-            fileName: file ? file.name : '',
-            mimeType: file ? file.type : ''
-          });
-          if (res.status === 'success' && res.item) savedKeluar = res.item;
-        }
-
-        suratState.naskahKeluar.unshift(savedKeluar);
+        renderPersuratan();
+        renderDisposisi();
       }
 
-      renderPersuratan();
-      suratModal.classList.add('hidden');
-      suratModal.classList.remove('flex');
-      suratForm.reset();
+      closeModal();
     });
 
-    // Muat data awal dari GAS jika sudah terhubung
     async function initFromBackend() {
       if (!SIPAKAR_API.isConnected()) return;
       try {
         const res = await SIPAKAR_API.get({ action: 'initData' });
         if (res.status === 'success' && res.data) {
-          if (Array.isArray(res.data.naskahMasuk)) suratState.naskahMasuk = res.data.naskahMasuk;
-          if (Array.isArray(res.data.naskahKeluar)) suratState.naskahKeluar = res.data.naskahKeluar;
-          if (res.data.kadisWa) suratState.kadisWa = res.data.kadisWa;
-          if (res.data.kadisNama) suratState.kadisNama = res.data.kadisNama;
+          if (Array.isArray(res.data.naskahMasuk)) appState.naskahMasuk = res.data.naskahMasuk;
+          if (Array.isArray(res.data.naskahKeluar)) appState.naskahKeluar = res.data.naskahKeluar;
+          if (Array.isArray(res.data.disposisi)) appState.disposisi = res.data.disposisi;
+          if (Array.isArray(res.data.pegawai) && res.data.pegawai.length) appState.pegawaiList = res.data.pegawai;
+          if (res.data.kadisWa) appState.kadisWa = res.data.kadisWa;
+          if (res.data.kadisNama) appState.kadisNama = res.data.kadisNama;
           renderPersuratan();
+          renderDisposisi();
         }
       } catch (err) {
         console.error('Gagal memuat initData:', err);
@@ -526,18 +766,25 @@
     }
 
     // Navigasi Sidebar & Logout
+    const viewTitles = {
+      persuratan: 'Persuratan (Naskah Masuk & Naskah Keluar)',
+      disposisi: 'Disposisi Surat Berjenjang',
+      info_alur: 'Alur & Tahap Berikutnya'
+    };
+
     document.querySelectorAll('.menu-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const view = btn.dataset.view;
+        appState.activeView = view;
         document.querySelectorAll('.menu-btn').forEach((b) => {
           b.className = 'menu-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-navy-800/70 hover:text-white text-left transition cursor-pointer';
         });
         btn.className = 'menu-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-navy-800 text-white font-medium text-left cursor-pointer';
-        document.getElementById('view-persuratan').classList.toggle('hidden', view !== 'persuratan');
-        document.getElementById('view-info_alur').classList.toggle('hidden', view !== 'info_alur');
-        document.getElementById('headerTitle').textContent = view === 'persuratan'
-          ? 'Persuratan (Naskah Masuk & Naskah Keluar)'
-          : 'Alur & Tahapan SIPAKAR';
+
+        ['persuratan', 'disposisi', 'info_alur'].forEach((v) => {
+          document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        });
+        document.getElementById('headerTitle').textContent = viewTitles[view] || 'SIPAKAR';
         document.getElementById('sidebar').classList.add('-translate-x-full');
       });
     });
@@ -552,6 +799,7 @@
     });
 
     renderPersuratan();
+    renderDisposisi();
     initFromBackend();
   </script>
 </body>
