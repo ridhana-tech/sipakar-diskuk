@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SK — SIPAKAR</title>
+  <title>Daftar SK — SIPAKAR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,7 +15,14 @@
         extend: {
           fontFamily: { poppins: ['Poppins', 'sans-serif'] },
           colors: {
-            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+            navy: {
+              950: '#061224',
+              900: '#0B1F3A',
+              800: '#132E52',
+              700: '#1C4170',
+              100: '#E6EEF8',
+              50: '#F4F7FB'
+            }
           }
         }
       }
@@ -27,28 +34,43 @@
   <script src="assets/js/api.js"></script>
   <script src="assets/js/layout.js"></script>
   <script>
-    const user = SIPAKAR_LAYOUT.init('sk', 'Dokumen Surat Keputusan (SK)');
+    const user = SIPAKAR_LAYOUT.init('sk', 'Daftar Surat Keputusan (SK)');
     const main = document.getElementById('sipakarMainContent');
     const canUploadSk = SIPAKAR_LAYOUT.hasFullAccess(user);
 
+    function getTodayJakarta() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Jakarta',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(now);
+      const map = {};
+      parts.forEach((p) => { map[p.type] = p.value; });
+      return `${map.year}-${map.month}-${map.day}`;
+    }
+
+    const todayStr = getTodayJakarta();
+
     main.innerHTML = `
-      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+      <div class="sipakar-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-semibold text-navy-900">Dokumen SK</h3>
+          <h3 class="text-sm font-semibold text-navy-900">Arsip Dokumen SK</h3>
           <p class="text-xs text-slate-500">
-            ${isSuperAdmin
-              ? 'Akses SuperAdmin: unggah dan lihat dokumen SK.'
-              : 'Seluruh pegawai dapat melihat dokumen SK (unggah khusus SuperAdmin).'}
+            ${canUploadSk
+              ? `Akses ${user.role}: dapat mengunggah dan melihat seluruh dokumen SK.`
+              : 'Mode Lihat Dokumen: seluruh pegawai dapat melihat SK (unggah SK khusus SuperAdmin dan Resepsionis).'}
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <input
             type="text"
             id="searchSk"
-            placeholder="Cari nomor, judul, unit terkait..."
+            placeholder="Cari ID, nomor, judul, unit terkait..."
             class="flex-1 sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-navy-800"
           />
-          ${isSuperAdmin ? `
+          ${canUploadSk ? `
             <button id="btnOpenUploadSk" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium transition cursor-pointer shrink-0">
               + Upload SK
             </button>
@@ -56,15 +78,17 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+      <div class="sipakar-card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
               <tr>
-                <th class="py-3 px-4 font-semibold">Nomor &amp; Tanggal SK</th>
+                <th class="py-3 px-4 font-semibold">ID &amp; Nomor SK</th>
+                <th class="py-3 px-4 font-semibold">Tanggal SK</th>
                 <th class="py-3 px-4 font-semibold">Judul SK</th>
                 <th class="py-3 px-4 font-semibold">Unit Terkait</th>
-                <th class="py-3 px-4 font-semibold">Tgl Upload &amp; Berkas</th>
+                <th class="py-3 px-4 font-semibold">Tanggal Upload</th>
+                <th class="py-3 px-4 font-semibold">File URL</th>
               </tr>
             </thead>
             <tbody id="skTableBody" class="divide-y divide-slate-100"></tbody>
@@ -72,39 +96,46 @@
         </div>
       </div>
 
-      ${isSuperAdmin ? `
+      ${canUploadSk ? `
         <div id="skModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
           <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 class="text-base font-semibold text-navy-900">Upload SK (SuperAdmin)</h3>
+              <h3 class="text-base font-semibold text-navy-900">Upload Dokumen SK (${user.role})</h3>
               <button id="btnCloseSkModal" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
             </div>
             <form id="formSk" class="mt-4 space-y-3 text-xs">
-              <div class="grid grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-medium mb-1">Nomor SK</label>
                   <input name="nomor_sk" required placeholder="Contoh: 500.10/01/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
                 </div>
                 <div>
                   <label class="block font-medium mb-1">Tanggal SK</label>
-                  <input type="date" name="tanggal_sk" value="${new Date().toISOString().slice(0, 10)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                  <input type="date" name="tanggal_sk" value="${todayStr}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
                 </div>
               </div>
               <div>
                 <label class="block font-medium mb-1">Judul SK</label>
-                <textarea name="judul_sk" rows="2" required placeholder="Judul / penetapan SK" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+                <textarea name="judul_sk" rows="2" required placeholder="Judul atau penetapan SK" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
               </div>
               <div>
                 <label class="block font-medium mb-1">Unit Terkait</label>
-                <select name="unit_terkait" class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                  ${(window.APP_CONFIG.UNIT_KERJA || ['Sekretariat', 'Sub Bagian Umum', 'Bidang Koperasi', 'Bidang UKT ESDM']).map((u) => `<option>${u}</option>`).join('')}
+                <select name="unit_terkait" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  ${(window.APP_CONFIG.UNIT_KERJA || [
+                    'Dinas Koperasi, Usaha Kecil, Transmigrasi, Energi dan Sumber Daya Mineral',
+                    'Sekretariat',
+                    'Sub Bagian Umum',
+                    'Bidang Koperasi',
+                    'Bidang UKT ESDM'
+                  ]).map((u) => `<option>${u}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label class="block font-medium mb-1">File Dokumen SK</label>
+                <label class="block font-medium mb-1">File Dokumen SK (PDF / Gambar)</label>
                 <input type="file" name="berkas_sk" accept=".pdf,image/*" required class="w-full text-[11px]" />
               </div>
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium transition cursor-pointer">
+              <div id="skError" class="hidden px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+              <button id="btnSubmitSk" type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium transition cursor-pointer">
                 Simpan SK
               </button>
             </form>
@@ -118,12 +149,23 @@
       items: []
     };
 
+    function formatDateCell(val) {
+      if (!val) return '-';
+      const s = String(val).trim();
+      return s.length >= 10 ? s.slice(0, 10) : s;
+    }
+
     function renderSk() {
       const q = skState.search.trim().toLowerCase();
       const rows = skState.items.filter((item) =>
-        !q || [item.id_sk, item.nomor_sk, item.judul_sk, item.unit_terkait].some((v) =>
-          String(v || '').toLowerCase().includes(q)
-        )
+        !q || [
+          item.id_sk,
+          item.nomor_sk,
+          formatDateCell(item.tanggal_sk),
+          item.judul_sk,
+          item.unit_terkait,
+          formatDateCell(item.tanggal_upload)
+        ].some((v) => String(v || '').toLowerCase().includes(q))
       );
 
       const tbody = document.getElementById('skTableBody');
@@ -131,18 +173,19 @@
         <tr class="hover:bg-slate-50 align-top">
           <td class="py-3 px-4">
             <div class="font-semibold text-navy-900">${item.nomor_sk || '-'}</div>
-            <div class="text-[11px] text-slate-500">${item.tanggal_sk || '-'}</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">${item.id_sk || '-'}</div>
           </td>
+          <td class="py-3 px-4 whitespace-nowrap text-slate-700">${formatDateCell(item.tanggal_sk)}</td>
           <td class="py-3 px-4 font-medium text-slate-800">${item.judul_sk || '-'}</td>
           <td class="py-3 px-4 text-slate-600">${item.unit_terkait || '-'}</td>
-          <td class="py-3 px-4 space-y-1">
-            <div class="text-[11px] text-slate-500">Upload: ${item.tanggal_upload || '-'}</div>
+          <td class="py-3 px-4 whitespace-nowrap text-slate-600">${formatDateCell(item.tanggal_upload)}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
             ${item.file_url
-              ? `<a href="${item.file_url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-medium inline-block">Lihat Berkas</a>`
-              : `<span class="text-slate-400 text-[11px]">Tidak ada berkas</span>`}
+              ? `<a href="${item.file_url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-medium inline-block">Buka Berkas</a>`
+              : `<span class="text-slate-400 text-[11px]">Belum ada URL</span>`}
           </td>
         </tr>
-      `).join('') : `<tr><td colspan="4" class="py-6 px-4 text-center text-slate-400">Belum ada data SK.</td></tr>`;
+      `).join('') : `<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">Belum ada dokumen SK.</td></tr>`;
     }
 
     document.getElementById('searchSk').addEventListener('input', (e) => {
@@ -150,11 +193,14 @@
       renderSk();
     });
 
-    if (isSuperAdmin) {
+    if (canUploadSk) {
       const skModal = document.getElementById('skModal');
       const formSk = document.getElementById('formSk');
+      const skError = document.getElementById('skError');
+      const btnSubmitSk = document.getElementById('btnSubmitSk');
 
       document.getElementById('btnOpenUploadSk').addEventListener('click', () => {
+        skError.classList.add('hidden');
         skModal.classList.remove('hidden');
         skModal.classList.add('flex');
       });
@@ -166,44 +212,63 @@
 
       formSk.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const data = Object.fromEntries(new FormData(formSk).entries());
-        const fileInput = formSk.querySelector('input[type="file"]');
-        const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-        const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
-        const today = new Date().toISOString().slice(0, 10);
+        skError.classList.add('hidden');
+        btnSubmitSk.disabled = true;
+        btnSubmitSk.textContent = 'Mengunggah SK...';
 
-        let newSk = {
-          id_sk: 'SKD-' + Date.now(),
-          nomor_sk: data.nomor_sk,
-          tanggal_sk: data.tanggal_sk,
-          judul_sk: data.judul_sk,
-          unit_terkait: data.unit_terkait,
-          file_url: file ? 'https://drive.google.com' : '',
-          tanggal_upload: today
-        };
+        try {
+          const data = Object.fromEntries(new FormData(formSk).entries());
+          const fileInput = formSk.querySelector('input[type="file"]');
+          const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+          const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
 
-        if (SIPAKAR_API.isConnected()) {
-          const res = await SIPAKAR_API.post({
-            action: 'addSK',
-            ...data,
-            actor_role: user.role,
-            fileBase64,
-            fileName: file ? file.name : '',
-            mimeType: file ? file.type : ''
-          });
-          if (res.status === 'success' && res.item) newSk = res.item;
+          let newSk = {
+            id_sk: 'SKD-' + Date.now(),
+            nomor_sk: data.nomor_sk,
+            tanggal_sk: data.tanggal_sk,
+            judul_sk: data.judul_sk,
+            unit_terkait: data.unit_terkait,
+            file_url: '',
+            tanggal_upload: todayStr
+          };
+
+          if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
+            const res = await SIPAKAR_API.post({
+              action: 'addSK',
+              actor_role: user.role,
+              nomor_sk: data.nomor_sk,
+              tanggal_sk: data.tanggal_sk,
+              judul_sk: data.judul_sk,
+              unit_terkait: data.unit_terkait,
+              fileBase64,
+              fileName: file ? file.name : '',
+              mimeType: file ? file.type : ''
+            });
+            if (res.status !== 'success') {
+              throw new Error(res.message || 'Gagal mengunggah dokumen SK.');
+            }
+            if (res.item) {
+              newSk = res.item;
+            }
+          }
+
+          skState.items.unshift(newSk);
+          renderSk();
+          skModal.classList.add('hidden');
+          skModal.classList.remove('flex');
+          formSk.reset();
+        } catch (err) {
+          skError.textContent = err.message || 'Terjadi kesalahan saat menyimpan SK.';
+          skError.classList.remove('hidden');
+        } finally {
+          btnSubmitSk.disabled = false;
+          btnSubmitSk.textContent = 'Simpan SK';
         }
-
-        skState.items.unshift(newSk);
-        renderSk();
-        skModal.classList.add('hidden');
-        skModal.classList.remove('flex');
-        formSk.reset();
       });
     }
 
     (async () => {
-      if (SIPAKAR_API.isConnected()) {
+      if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
         try {
           const res = await SIPAKAR_API.get({ action: 'initData' });
           if (res.status === 'success' && res.data && Array.isArray(res.data.sk)) {

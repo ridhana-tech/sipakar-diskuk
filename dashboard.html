@@ -107,14 +107,27 @@
         </div>
       </div>
 
-      <!-- Ringkasan Naskah Masuk dan Keluar Selama Satu Hari -->
+      <!-- Ringkasan Naskah Masuk dan Keluar Per Hari Tertentu -->
       <div class="sipakar-card overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-semibold text-navy-900">Ringkasan Naskah Masuk dan Keluar (${todayStr})</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Rekapitulasi dan daftar naskah masuk serta naskah keluar selama satu hari.</p>
+            <h3 id="judulRingkasanTanggal" class="text-sm font-semibold text-navy-900">Ringkasan Naskah Masuk dan Keluar (${todayStr})</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Pilih tanggal untuk memeriksa rekap naskah masuk dan keluar pada hari tertentu.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input
+              type="date"
+              id="pilihTanggalRingkasan"
+              value="${todayStr}"
+              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs text-navy-900 bg-white focus:outline-none focus:ring-2 focus:ring-navy-800"
+            />
+            <button
+              id="btnResetTanggalHariIni"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-900 font-medium cursor-pointer"
+            >
+              Hari Ini
+            </button>
             <span class="px-3 py-1 rounded-full bg-navy-100 text-navy-900 font-medium">
               Masuk: <strong id="ringkasMasuk">0</strong>
             </span>
@@ -122,7 +135,7 @@
               Keluar: <strong id="ringkasKeluar">0</strong>
             </span>
             <span class="px-3 py-1 rounded-full bg-navy-900 text-white font-semibold">
-              Total Hari Ini: <strong id="ringkasTotal">0</strong>
+              Total: <strong id="ringkasTotal">0</strong>
             </span>
           </div>
         </div>
@@ -144,11 +157,116 @@
       </div>
     `;
 
+    const dashState = {
+      masuk: [],
+      keluar: [],
+      selectedDate: todayStr
+    };
+
     function normalizeDateVal(raw) {
       if (!raw) return '';
       const str = String(raw).trim();
       return str.length >= 10 ? str.slice(0, 10) : str;
     }
+
+    function renderDashboardData() {
+      const masukList = dashState.masuk;
+      const keluarList = dashState.keluar;
+      const targetDate = dashState.selectedDate || todayStr;
+
+      const jmlMasuk = masukList.length;
+      const jmlKeluar = keluarList.length;
+      const totalSemua = jmlMasuk + jmlKeluar;
+
+      const masukToday = masukList.filter((m) => normalizeDateVal(m.tgl_terima || m.tgl_surat) === todayStr);
+      const keluarToday = keluarList.filter((k) => normalizeDateVal(k.tgl_surat) === todayStr);
+      const totalToday = masukToday.length + keluarToday.length;
+
+      const masukSelected = masukList.filter((m) => normalizeDateVal(m.tgl_terima || m.tgl_surat) === targetDate);
+      const keluarSelected = keluarList.filter((k) => normalizeDateVal(k.tgl_surat) === targetDate);
+      const totalSelected = masukSelected.length + keluarSelected.length;
+
+      document.getElementById('jmlNaskahMasuk').textContent = jmlMasuk;
+      document.getElementById('jmlNaskahKeluar').textContent = jmlKeluar;
+      document.getElementById('totalNaskah').textContent = totalSemua;
+
+      document.getElementById('hariIniMasuk').textContent = masukToday.length;
+      document.getElementById('hariIniKeluar').textContent = keluarToday.length;
+      document.getElementById('hariIniTotal').textContent = totalToday;
+
+      document.getElementById('judulRingkasanTanggal').textContent = `Ringkasan Naskah Masuk dan Keluar (${targetDate})`;
+      document.getElementById('ringkasMasuk').textContent = masukSelected.length;
+      document.getElementById('ringkasKeluar').textContent = keluarSelected.length;
+      document.getElementById('ringkasTotal').textContent = totalSelected;
+
+      const dailyRows = [
+        ...masukSelected.map((m) => ({
+          jenis: 'Naskah Masuk',
+          badge: 'bg-navy-100 text-navy-900',
+          nomor: m.no_agenda ? `${m.no_agenda} (${m.no_surat || '-'})` : (m.no_surat || '-'),
+          pihak: m.asal_surat || '-',
+          perihal: m.perihal || '-',
+          status: m.status_disposisi || 'Menunggu Disposisi'
+        })),
+        ...keluarSelected.map((k) => ({
+          jenis: 'Naskah Keluar',
+          badge: 'bg-sky-100 text-sky-900',
+          nomor: k.no_surat || '-',
+          pihak: k.tujuan || '-',
+          perihal: k.perihal || '-',
+          status: k.status || 'Terkirim'
+        }))
+      ];
+
+      const tbody = document.getElementById('ringkasanHarianBody');
+      if (!dailyRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-7 px-4 text-center text-slate-400">
+          Belum ada naskah masuk maupun naskah keluar pada tanggal ${targetDate}.
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = dailyRows.map((r) => `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${r.badge}">${r.jenis}</span>
+          </td>
+          <td class="py-3 px-4 font-semibold text-navy-900">${r.nomor}</td>
+          <td class="py-3 px-4 text-slate-700">${r.pihak}</td>
+          <td class="py-3 px-4 text-slate-800">${r.perihal}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${r.status}</span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    const inputTanggal = document.getElementById('pilihTanggalRingkasan');
+    inputTanggal.addEventListener('change', (e) => {
+      dashState.selectedDate = e.target.value || todayStr;
+      renderDashboardData();
+    });
+
+    document.getElementById('btnResetTanggalHariIni').addEventListener('click', () => {
+      dashState.selectedDate = todayStr;
+      inputTanggal.value = todayStr;
+      renderDashboardData();
+    });
+
+    (async () => {
+      if (typeof SIPAKAR_API !== 'undefined' && SIPAKAR_API.isConnected()) {
+        try {
+          const res = await SIPAKAR_API.get({ action: 'initData' });
+          if (res.status === 'success' && res.data) {
+            if (Array.isArray(res.data.naskahMasuk)) dashState.masuk = res.data.naskahMasuk;
+            if (Array.isArray(res.data.naskahKeluar)) dashState.keluar = res.data.naskahKeluar;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      renderDashboardData();
+    })();
 
     function renderDashboardData(masukList, keluarList) {
       const jmlMasuk = masukList.length;
