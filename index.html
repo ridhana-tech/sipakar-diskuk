@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — SIPAKAR | Dinas Koperasi, Usaha Kecil, Transmigrasi, Energi Dan Sumber Daya Mineral Kabupaten Karanganyar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#061224',
+              900: '#0B1F3A',
+              800: '#132E52',
+              700: '#1C4170',
+              100: '#E6EEF8',
+              50: '#F4F7FB'
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="font-poppins bg-navy-50 text-slate-800 min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-4xl bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden grid md:grid-cols-2">
+
+    <!-- Panel Kiri: Navy -->
+    <div class="bg-navy-900 text-white p-8 md:p-10 flex flex-col justify-between">
+      <div>
+        <div class="inline-flex items-center px-3 py-1 rounded-full bg-navy-800 text-sky-200 text-xs font-medium mb-5">
+          Kabupaten Karanganyar
+        </div>
+        <h1 class="text-3xl font-bold tracking-tight">SIPAKAR</h1>
+        <p class="text-sm font-medium text-sky-200 mt-1">
+          Sistem Informasi Persuratan, Agenda dan Kinerja
+        </p>
+        <p class="text-xs text-slate-300 mt-4 leading-relaxed">
+          Dinas Koperasi, Usaha Kecil, Transmigrasi, Energi Dan Sumber Daya Mineral Kabupaten Karanganyar.
+        </p>
+      </div>
+
+      <div class="mt-10 pt-5 border-t border-navy-800 text-[11px] text-slate-400">
+        Database: DB_SIPAKAR_DISKUK • GAS + Drive + Vercel
+      </div>
+    </div>
+
+    <!-- Panel Kanan: Form Login (Hanya NIP & Kata Sandi) -->
+    <div class="p-8 md:p-10 flex flex-col justify-center">
+      <div class="mb-6">
+        <h2 class="text-xl font-semibold text-navy-900">Masuk ke SIPAKAR</h2>
+        <p class="text-xs text-slate-500 mt-1">Peran dan menu otomatis menyesuaikan data akun pegawai Anda.</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="nip" class="block text-xs font-medium text-slate-700 mb-1.5">NIP</label>
+          <input
+            type="text"
+            id="nip"
+            required
+            placeholder="Masukkan NIP pegawai"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
+          />
+        </div>
+
+        <div>
+          <label for="password" class="block text-xs font-medium text-slate-700 mb-1.5">Kata Sandi</label>
+          <input
+            type="password"
+            id="password"
+            required
+            placeholder="Masukkan kata sandi"
+            class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800 transition"
+          />
+        </div>
+
+        <div id="loginError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></div>
+
+        <button
+          type="submit"
+          id="btnLogin"
+          class="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 text-white text-sm font-medium rounded-xl transition cursor-pointer"
+        >
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script>
+    // Akun contoh lokal hanya dipakai jika GAS_WEB_APP_URL masih kosong
+    const DEMO_USERS = [
+      { nip: '197001011995031001', password: '123', nama_pegawai: 'Kepala Dinas Karanganyar', role: 'Kepala Dinas', unit_kerja: 'Pimpinan / Kepala Dinas', jabatan: 'Kepala Dinas', no_wa: '6281200000001' },
+      { nip: '197502022000031002', password: '123', nama_pegawai: 'Sekretaris Dinas', role: 'Sekretaris Dinas', unit_kerja: 'Sekretariat', jabatan: 'Sekretaris', no_wa: '' },
+      { nip: '198003032005011003', password: '123', nama_pegawai: 'Kabid Koperasi', role: 'Kepala Bidang Koperasi', unit_kerja: 'Bidang Koperasi', jabatan: 'Kepala Bidang Koperasi', no_wa: '' },
+      { nip: '198104042006041004', password: '123', nama_pegawai: 'Kabid UKT ESDM', role: 'Kepala Bidang UKT ESDM', unit_kerja: 'Bidang UKT ESDM', jabatan: 'Kepala Bidang UKT ESDM', no_wa: '' },
+      { nip: '198305052009011005', password: '123', nama_pegawai: 'Kasubbag Umum', role: 'Kepala Sub Bagian Umum', unit_kerja: 'Sub Bagian Umum', jabatan: 'Kepala Sub Bagian Umum', no_wa: '' },
+      { nip: '199006062015032006', password: '123', nama_pegawai: 'Petugas Resepsionis', role: 'Resepsionis', unit_kerja: 'Sub Bagian Umum', jabatan: 'Resepsionis', no_wa: '' },
+      { nip: '199407072020121007', password: '123', nama_pegawai: 'Staf Pelaksana', role: 'Nama Pegawai', unit_kerja: 'Bidang Koperasi', jabatan: 'Penelaah Teknis Kebijakan', no_wa: '' },
+      { nip: 'admin', password: '123', nama_pegawai: 'Super Administrator', role: 'SuperAdmin', unit_kerja: 'Sekretariat', jabatan: 'SuperAdmin', no_wa: '' }
+    ];
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nip = document.getElementById('nip').value.trim();
+      const password = document.getElementById('password').value;
+      const errBox = document.getElementById('loginError');
+      const btn = document.getElementById('btnLogin');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+
+      try {
+        let user = null;
+        const hasGasUrl = Boolean(APP_CONFIG.GAS_WEB_APP_URL && APP_CONFIG.GAS_WEB_APP_URL.trim());
+
+        if (hasGasUrl) {
+          const res = await fetch(APP_CONFIG.GAS_WEB_APP_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'login', nip, password })
+          });
+          const json = await res.json();
+          if (json.status !== 'success' || !json.user) {
+            throw new Error(json.message || 'NIP atau kata sandi tidak sesuai.');
+          }
+          user = json.user;
+        } else {
+          const found = DEMO_USERS.find((u) => u.nip === nip && u.password === password);
+          if (!found) {
+            throw new Error('Akun tidak ditemukan. Di mode lokal gunakan sandi "123" atau NIP contoh (misal: 199407072020121007 untuk Staf / Nama Pegawai).');
+          }
+          user = Object.assign({}, found);
+          delete user.password;
+        }
+
+        // Nama Pegawai otomatis masuk ke workspace tugas disposisi untuk update progres
+        user.initialTab = user.role === 'Nama Pegawai' ? 'tugas_saya' : 'dashboard';
+        sessionStorage.setItem('sipakar_session', JSON.stringify(user));
+        window.location.href = 'app.html';
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    });
+  </script>
+</body>
+</html>
