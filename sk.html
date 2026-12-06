@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SK — SIPAKAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/sipakar.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { poppins: ['Poppins', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#061224', 900: '#0B1F3A', 800: '#132E52', 700: '#1C4170', 100: '#E6EEF8', 50: '#F4F7FB' }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/layout.js"></script>
+  <script>
+    const user = SIPAKAR_LAYOUT.init('sk', 'Dokumen Surat Keputusan (SK)');
+    const main = document.getElementById('sipakarMainContent');
+    const isSuperAdmin = String(user.role || '').trim() === 'SuperAdmin';
+
+    main.innerHTML = `
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-semibold text-navy-900">Dokumen SK</h3>
+          <p class="text-xs text-slate-500">
+            ${isSuperAdmin
+              ? 'Akses SuperAdmin: unggah dan lihat dokumen SK.'
+              : 'Seluruh pegawai dapat melihat dokumen SK (unggah khusus SuperAdmin).'}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <input
+            type="text"
+            id="searchSk"
+            placeholder="Cari nomor, judul, unit terkait..."
+            class="flex-1 sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-navy-800"
+          />
+          ${isSuperAdmin ? `
+            <button id="btnOpenUploadSk" type="button" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-medium transition cursor-pointer shrink-0">
+              + Upload SK
+            </button>
+          ` : ''}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-navy-50 text-navy-900 border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4 font-semibold">Nomor &amp; Tanggal SK</th>
+                <th class="py-3 px-4 font-semibold">Judul SK</th>
+                <th class="py-3 px-4 font-semibold">Unit Terkait</th>
+                <th class="py-3 px-4 font-semibold">Tgl Upload &amp; Berkas</th>
+              </tr>
+            </thead>
+            <tbody id="skTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      ${isSuperAdmin ? `
+        <div id="skModal" class="fixed inset-0 z-50 bg-navy-950/50 hidden items-center justify-center p-4">
+          <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 class="text-base font-semibold text-navy-900">Upload SK (SuperAdmin)</h3>
+              <button id="btnCloseSkModal" type="button" class="text-xs text-slate-400 hover:text-slate-700 cursor-pointer">Tutup</button>
+            </div>
+            <form id="formSk" class="mt-4 space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block font-medium mb-1">Nomor SK</label>
+                  <input name="nomor_sk" required placeholder="Contoh: 500.10/01/2026" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+                <div>
+                  <label class="block font-medium mb-1">Tanggal SK</label>
+                  <input type="date" name="tanggal_sk" value="${new Date().toISOString().slice(0, 10)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-medium mb-1">Judul SK</label>
+                <textarea name="judul_sk" rows="2" required placeholder="Judul / penetapan SK" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+              </div>
+              <div>
+                <label class="block font-medium mb-1">Unit Terkait</label>
+                <select name="unit_terkait" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                  ${(window.APP_CONFIG.UNIT_KERJA || ['Sekretariat', 'Sub Bagian Umum', 'Bidang Koperasi', 'Bidang UKT ESDM']).map((u) => `<option>${u}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block font-medium mb-1">File Dokumen SK</label>
+                <input type="file" name="berkas_sk" accept=".pdf,image/*" required class="w-full text-[11px]" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-medium transition cursor-pointer">
+                Simpan SK
+              </button>
+            </form>
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    const skState = {
+      search: '',
+      items: []
+    };
+
+    function renderSk() {
+      const q = skState.search.trim().toLowerCase();
+      const rows = skState.items.filter((item) =>
+        !q || [item.id_sk, item.nomor_sk, item.judul_sk, item.unit_terkait].some((v) =>
+          String(v || '').toLowerCase().includes(q)
+        )
+      );
+
+      const tbody = document.getElementById('skTableBody');
+      tbody.innerHTML = rows.length ? rows.map((item) => `
+        <tr class="hover:bg-slate-50 align-top">
+          <td class="py-3 px-4">
+            <div class="font-semibold text-navy-900">${item.nomor_sk || '-'}</div>
+            <div class="text-[11px] text-slate-500">${item.tanggal_sk || '-'}</div>
+          </td>
+          <td class="py-3 px-4 font-medium text-slate-800">${item.judul_sk || '-'}</td>
+          <td class="py-3 px-4 text-slate-600">${item.unit_terkait || '-'}</td>
+          <td class="py-3 px-4 space-y-1">
+            <div class="text-[11px] text-slate-500">Upload: ${item.tanggal_upload || '-'}</div>
+            ${item.file_url
+              ? `<a href="${item.file_url}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-[11px] font-medium inline-block">Lihat Berkas</a>`
+              : `<span class="text-slate-400 text-[11px]">Tidak ada berkas</span>`}
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" class="py-6 px-4 text-center text-slate-400">Belum ada data SK.</td></tr>`;
+    }
+
+    document.getElementById('searchSk').addEventListener('input', (e) => {
+      skState.search = e.target.value;
+      renderSk();
+    });
+
+    if (isSuperAdmin) {
+      const skModal = document.getElementById('skModal');
+      const formSk = document.getElementById('formSk');
+
+      document.getElementById('btnOpenUploadSk').addEventListener('click', () => {
+        skModal.classList.remove('hidden');
+        skModal.classList.add('flex');
+      });
+
+      document.getElementById('btnCloseSkModal').addEventListener('click', () => {
+        skModal.classList.add('hidden');
+        skModal.classList.remove('flex');
+      });
+
+      formSk.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(formSk).entries());
+        const fileInput = formSk.querySelector('input[type="file"]');
+        const file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+        const fileBase64 = file ? await SIPAKAR_API.fileToBase64(file) : '';
+        const today = new Date().toISOString().slice(0, 10);
+
+        let newSk = {
+          id_sk: 'SKD-' + Date.now(),
+          nomor_sk: data.nomor_sk,
+          tanggal_sk: data.tanggal_sk,
+          judul_sk: data.judul_sk,
+          unit_terkait: data.unit_terkait,
+          file_url: file ? 'https://drive.google.com' : '',
+          tanggal_upload: today
+        };
+
+        if (SIPAKAR_API.isConnected()) {
+          const res = await SIPAKAR_API.post({
+            action: 'addSK',
+            ...data,
+            actor_role: user.role,
+            fileBase64,
+            fileName: file ? file.name : '',
+            mimeType: file ? file.type : ''
+          });
+          if (res.status === 'success' && res.item) newSk = res.item;
+        }
+
+        skState.items.unshift(newSk);
+        renderSk();
+        skModal.classList.add('hidden');
+        skModal.classList.remove('flex');
+        formSk.reset();
+      });
+    }
+
+    (async () => {
+      if (SIPAKAR_API.isConnected()) {
+        try {
+          const res = await SIPAKAR_API.get({ action: 'initData' });
+          if (res.status === 'success' && res.data && Array.isArray(res.data.sk)) {
+            skState.items = res.data.sk;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      renderSk();
+    })();
+  </script>
+</body>
+</html>
