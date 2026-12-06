@@ -13,7 +13,7 @@ const SIPAKAR_LAYOUT = {
     if (!user) return null;
 
     // Jika role Nama Pegawai membuka dashboard.html pada kunjungan awal, arahkan ke progress.html
-    if (activePage === 'dashboard' && user.role === 'Nama Pegawai' && user.initialTab === 'tugas_saya') {
+    if (activePage === 'dashboard' && user.role === 'Pegawai' && user.initialTab === 'tugas_saya') {
       user.initialTab = 'opened';
       sessionStorage.setItem('sipakar_session', JSON.stringify(user));
       window.location.href = 'progress.html';

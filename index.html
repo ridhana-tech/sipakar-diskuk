@@ -144,7 +144,7 @@
         }
 
         // Nama Pegawai otomatis masuk ke workspace tugas disposisi untuk update progres
-        user.initialTab = user.role === 'Nama Pegawai' ? 'tugas_saya' : 'dashboard';
+        user.initialTab = user.role === 'Pegawai' ? 'tugas_saya' : 'dashboard';
         sessionStorage.setItem('sipakar_session', JSON.stringify(user));
         window.location.href = 'app.html';
       } catch (err) {
